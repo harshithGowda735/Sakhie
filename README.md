@@ -1,294 +1,350 @@
 # Sakhie
 
-**Her phone. Her voice. Her independence.**
+**Bringing a mother's world closer to her son, even when miles apart.**
 
-> *"Beta, yeh phone mujhse nahi chalta."*
+Sakhie is a voice-first companion built around a simple human reality: when a son moves far away—often to another city or country for work—his mother is left navigating a complicated phone just to feel close to him. She may be around 75 years old, comfortable with spoken conversation in her own language, and hesitant around unfamiliar apps, small screens, and menus.
 
-**Sakhie** is a multilingual, voice-first AI phone companion designed to help elderly parents independently operate their Android smartphones through natural conversations in **Hindi**, **Kannada**, and **English**. Instead of forcing older adults to navigate small touch targets, nested menus, or English-only interfaces, Sakhie listens to natural speech, understands intent in context, validates safety and permissions, executes supported Android actions, remembers personal context, and keeps designated family members informed.
+Sakhie gives her a warm, familiar, multilingual voice experience in **Kannada**, **Hindi**, and **English** that makes everyday connection feel natural again. It is designed to remember the family details she shares, keep conversations continuous, and—as the product grows—help her hear genuine voice recordings and messages shared by her son and reach him more easily.
 
-> **Repository Status:** Stages 1 (Backend Foundation & Mock Mode), 2 (Sarvam AI STT, Conversation & TTS pipeline), and 3 (Conversation Orchestration, Persistent Sessions, Personal Memory & Alembic Migrations) are **implemented and tested** (`45/45` pytest tests passing). End-to-end Kannada (`kn-IN`) voice round-trips are **live-verified** on Docker Compose using `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi and English `bulbul:v3` TTS defaults remain configurable and not yet live-verified. The Android application, phone automation, and Family Web Dashboard remain **planned**.
+> **Transparency Principle:** Sakhie is always clearly itself—a warm, respectful AI companion. It never impersonates the son, never fabricates his words, and never clones his voice.
 
-![Status](https://img.shields.io/badge/status-Stage%202%20backend%20implemented-blue)
-![Languages](https://img.shields.io/badge/languages-Hindi%20%7C%20Kannada%20%7C%20English-teal)
-![Voice%20AI](https://img.shields.io/badge/voice%20intelligence-Sarvam%20AI-orange)
+> **Repository Status:** The **backend API foundation, Sarvam AI voice pipeline, persistent conversation orchestration, personal memory layer, and Alembic migrations** are implemented and tested (`45/45` pytest tests passing; live Kannada voice round-trip verified on Docker Compose with PostgreSQL). The **mother-facing Android app, secure son–mother pairing, genuine voice-message sharing, confirmation-gated calling, and family-side interface** are planned next.
 
 ---
 
 ## Table of Contents
 
-- [Problem Statement](#problem-statement)
-- [Powered by Sarvam AI — Multilingual Voice Intelligence](#powered-by-sarvam-ai--multilingual-voice-intelligence)
-- [Complete Sakhie System](#complete-sakhie-system)
-- [System Architecture](#system-architecture)
-- [How Sakhie Works](#how-sakhie-works)
+- [The Problem](#the-problem)
+- [Our Solution](#our-solution)
+- [How Sarvam AI Powers Sakhie](#how-sarvam-ai-powers-sakhie)
+- [Architecture](#architecture)
+- [Conversation and Relationship Memory](#conversation-and-relationship-memory)
 - [Technology Stack](#technology-stack)
-- [Privacy, Safety, and Trust](#privacy-safety-and-trust)
-- [Development and Setup](#development-and-setup)
-- [Project Evaluation and Roadmap](#project-evaluation-and-roadmap)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [API Endpoints](#api-endpoints)
+- [Testing and Verification](#testing-and-verification)
+- [Current Limitations and Roadmap](#current-limitations-and-roadmap)
 - [Documentation Index](#documentation-index)
 - [Contributing & License](#contributing--license)
 
 ---
 
-## Problem Statement
+## The Problem
 
-Everyday smartphone tasks—calling a relative, playing devotional music, booking a cab, or checking an SMS—are built around touch-heavy, English-centric interfaces that assume digital fluency. For elderly parents, this creates three compounding barriers:
-
-1. **Interface friction:** Small tap targets, shifting app layouts, and multi-step menus turn routine tasks into sources of frustration and dependence.
-2. **Language barriers:** Voice assistants and system prompts frequently struggle with natural Indian languages, regional phrasing, and code-mixed speech.
-3. **Digital vulnerability & health anxiety:** Elderly users face targeted OTP and fake-KYC scams, while missed medicine doses and confusing health information create stress for both parents and caregivers.
+- **Distance changes everyday closeness:** Many sons leave home for work in another city or country. Time zones, busy schedules, and physical distance turn small daily moments into rare catch-ups.
+- **Modern phones create unnecessary friction:** Elderly parents often rely on basic phones or struggle with cluttered touchscreens, unfamiliar icons, English-centric interfaces, and multi-step menus.
+- **Reaching out can feel difficult:** Placing a call or finding a message often requires remembering where to tap, leading mothers to wait rather than disturb their children.
+- **Another complex app is not the answer:** Emotional distance cannot be solved by giving an older parent one more interface to learn. A familiar **voice-first** experience removes the screen as a barrier.
 
 ---
 
-## Powered by Sarvam AI — Multilingual Voice Intelligence
+## Our Solution
 
-> **Integration Status:** **Implemented & tested** in `backend/app/providers/` and `POST /api/v1/voice/audio-turn`. Kannada (`kn-IN`) is **live-verified** with `bulbul:v3` (`rupali`, `24000 Hz`); Hindi (`ritu`) and English (`priya`) `bulbul:v3` TTS defaults are independently configurable and not yet live-verified. See [SARVAM.md](SARVAM.md) for full details.
+Sakhie uses natural voice technology to support the emotional bond between a mother and her son—technology serves the relationship, never the other way around.
 
-Sarvam AI is the planned multilingual voice and language intelligence backbone of Sakhie, enabling elderly users to converse naturally in **Hindi (`hi-IN`)**, **Kannada (`kn-IN`)**, and **Indian English (`en-IN`)** without adapting how they speak.
+Sakhie is **not** a generic elderly-care assistant, a medicine-reminder app, a generic chatbot, a universal phone automation tool, or a healthcare monitoring platform.
 
-### A. Speech Recognition Layer
-- **Role:** Converts the elderly user's spoken audio captured on Android into normalized text via Sarvam AI's Speech-to-Text REST endpoint (`POST https://api.sarvam.ai/speech-to-text`, `multipart/form-data`, model `saaras:v4`).
-- **Language Handling:** Explicitly supports `hi-IN`, `kn-IN`, and `en-IN`, as well as `unknown` for automatic language detection when the user switches languages or mixes phrases (`codemix` / `transcribe` output modes under `saaras:v4`).
-- **Pipeline Entry:** The recognized transcript, detected language code, and session metadata are packaged into a typed Context Envelope for intent processing.
-- **Audio, Quality & Latency Considerations:** The Android client applies basic silence/noise detection on short conversational turns (within the 30-second REST clip boundary). Low-confidence or noisy transcriptions trigger a polite spoken clarification prompt rather than guessing a consequential phone action.
-
-### B. Language Understanding and Orchestration
-- **Intent & Dialogue Processing:** Transcribed text enters the Conversation and Intent layer, which uses Sarvam AI's chat completions interface (`POST https://api.sarvam.ai/v2/chat/completions` with `sarvam-105b-conversations` / `sarvam-105b`) alongside short-term dialogue state and retrieved Personal Memory.
-- **Structured Action Proposals:** Natural-language requests (e.g., *"Call my daughter"* or *"Play a bhajan"*) are converted into typed **Action Proposals** (`action_type`, `target_app_or_intent`, `parameters`, `requires_confirmation`).
-- **Context Grounding:** Personal memory (family contact labels, preferred devotional content, frequent destinations) disambiguates underspecified requests before any action is proposed.
-- **Clear Separation of Responsibilities:** Sarvam models handle multilingual speech recognition, conversational understanding, and response generation; **Sakhie's Orchestrator and Safety Layer** deterministically enforces Android permissions, confirmation gates, medication non-modification rules, and scam/symptom escalation. Sarvam never directly executes device actions or bypasses safety policies.
-
-### C. Speech Generation Layer
-- **Role:** Converts approved Sakhie responses and confirmation prompts into natural spoken audio via Sarvam AI's Text-to-Speech endpoint (`POST https://api.sarvam.ai/text-to-speech`, default model `bulbul:v3`, `24000 Hz`).
-- **Language & Voice Selection:** Matches the spoken response language (`hi-IN`, `kn-IN`, or `en-IN`) to the user's detected or preferred language, returning base64-encoded WAV audio for clear playback on the Android device. Kannada (`rupali`) is live-verified with `bulbul:v3` at `24000 Hz`; Hindi (`ritu`) and English (`priya`) defaults are independently configurable and not yet live-verified.
-- **Why Spoken Feedback Matters:** For elderly users who struggle with small text or reading on screens, clear spoken responses and spoken confirmation prompts eliminate visual guesswork.
-
-### D. End-to-End Multilingual Interaction
-
-```text
-User speech
-→ Sarvam speech recognition (saaras:v4)
-→ Language and text processing
-→ Intent understanding (sarvam-105b-conversations)
-→ Context and memory retrieval
-→ Action proposal
-→ Safety and permission validation (Orchestrator & Safety Layer)
-→ Android tool execution (Intents / Deep Links / Scoped Accessibility)
-→ Sarvam speech generation (bulbul:v4-flash / bulbul:v3)
-→ Spoken response
-```
-
-### E. Technical Integration Depth
-
-```mermaid
-flowchart LR
-    Android["Android Client (Audio Capture & Playback)"] <-->|"HTTPS (Audio / Response)"| API["Backend API"]
-    API -->|"POST /speech-to-text (saaras:v4)"| STT["Sarvam Speech Recognition"]
-    STT -->|"Transcript + Language Code"| Orch["Orchestrator & Intent Layer"]
-    Orch <-->|"POST /v2/chat/completions"| LLM["Sarvam Language Model"]
-    Orch <-->|"Context & Rules"| MemSafety["Personal Memory & Safety Layer"]
-    Orch -->|"Approved Response Text"| TTS["Sarvam Speech Generation"]
-    TTS -->|"POST /text-to-speech (bulbul)"| API
-```
-
-| Engineering Concern | Planned Implementation Approach |
+| Capability | Status |
 | :--- | :--- |
-| **Audio Input / Output** | Android captures short conversational turns; backend returns base64 WAV audio from Sarvam TTS for playback. |
-| **Backend Integration Boundaries** | All Sarvam API calls sit behind a `SpeechProvider` / `LLMProvider` adapter in the AI Backend; Android never calls Sarvam directly. |
-| **Model & Language Configuration** | Configured via environment variables (`SARVAM_STT_MODEL=saaras:v4`, `SARVAM_TTS_MODEL=bulbul:v3`, `SARVAM_TTS_SPEAKER_KN=rupali`, `SARVAM_TTS_SAMPLE_RATE=24000`). |
-| **Structured Intent Representation** | Typed JSON-serializable `ActionProposal` and `SafetyVerdict` contracts mediated by the Orchestrator. |
-| **Conversation Context Management** | Ephemeral multi-turn session state for disambiguation and confirmation tracking, paired with durable Personal Memory. |
-| **Latency & Timeout Handling** | Strict per-request HTTP timeouts so the user is never left waiting on a silent screen. |
-| **Retry & Fallback Mechanisms** | Bounded retries on transient `5xx`/network errors; STT failures prompt the user to repeat, and TTS failures fall back to large-text display or on-device Android TTS. |
-| **Secure API Key Management** | `SARVAM_API_KEY` stored server-side only and sent via `api-subscription-key` header; never committed to Git or logged. |
-| **Mock Mode** | `SAKHIE_MOCK_MODE=true` swaps in deterministic local mock adapters so all flows run without API credentials. |
+| Natural voice conversations in Kannada (`kn-IN`), Hindi (`hi-IN`), and English (`en-IN`) | **Implemented** (backend pipeline; Kannada live-verified) |
+| Context-aware multi-turn conversations with persistent sessions | **Implemented** |
+| Structured personal memory (people, preferences, routines, important facts) with consent and soft deletion | **Implemented** (backend APIs & deterministic extraction) |
+| Mock Mode for running and testing without Sarvam API keys | **Implemented** |
+| Secure son–mother account and device pairing | **Planned** |
+| Delivering genuine messages and voice recordings shared by the son | **Planned** |
+| Simple mother-facing Android voice interface | **Planned** |
+| Confirmation-gated call initiation to reach the son | **Planned** |
+| Family-side web interface for sharing messages and staying connected | **Planned** |
 
 ---
 
-## Complete Sakhie System
+## How Sarvam AI Powers Sakhie
 
-> All capabilities below are **planned** and specified across [ARCHITECTURE.md](ARCHITECTURE.md), [PIPELINE.md](PIPELINE.md), and [AGENTS.md](AGENTS.md).
+For a mother who prefers speaking in her own language, voice quality and natural Indian-language understanding are essential. **Sarvam AI** (`https://api.sarvam.ai`) drives the complete implemented voice-turn pipeline inside the backend:
 
-### Voice-First Phone Operation
-- Natural multilingual conversations in Hindi, Kannada, and English.
-- YouTube and devotional music (bhajan) playback.
-- Family calling via permissioned dialer/call intents.
-- Ride-booking assistance with destination pre-fill via supported deep links.
-- Scoped Android intents, deep links, and explicitly opted-in accessibility workflows (Sakhie does not claim universal control over arbitrary third-party apps).
-- Mandatory spoken confirmation before consequential actions.
+1. **Mother speaks** in Kannada, Hindi, or English.
+2. **Audio is uploaded** to `POST /api/v1/voice/audio-turn` as `multipart/form-data`.
+3. **Sarvam Speech-to-Text (`saaras:v4`)** detects the language (when `language_code=unknown`) and transcribes the speech.
+4. **Conversation orchestration** resolves the session, retrieves bounded recent history, and loads only relevant active memories.
+5. **Sarvam Chat (`sarvam-105b-conversations`)** generates a warm, concise, transparent response in the user's language using retrieved memories as reference data only.
+6. **Sarvam Text-to-Speech (`bulbul:v3`)** synthesizes the spoken reply as a WAV audio clip.
+7. **The backend returns** the transcript, detected language, reply text, base64-encoded WAV audio, provider metadata, correlation ID, and session ID.
 
-### Personal Memory
-- Stores family relationships, important people, and personal preferences.
-- Tracks daily routines for context-aware conversations.
-- Retrieves relevant context to resolve natural references and applies user- or caregiver-approved updates.
+### Implemented Models & Verification Status
 
-### Medicine Reminders
-- Scheduled voice and local alarm reminders (cached locally for offline reliability).
-- Gentle follow-up prompts when a reminder is missed.
-- Family notifications when repeated doses are missed.
-- Strict non-modification rule: never alters dosage or prescription instructions.
+| Stage | Endpoint | Default Model | Config Variables | Live Verification Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **Speech-to-Text** | `POST /speech-to-text` | `saaras:v4` | `SARVAM_STT_MODEL`, `SARVAM_STT_MODE` (`transcribe`) | **Live-verified** for Kannada (`kn-IN`) and Hindi (`hi-IN`) auto-detect; English (`en-IN`) tested via mocked HTTP |
+| **Chat / Dialogue** | `POST /v2/chat/completions` | `sarvam-105b-conversations` | `SARVAM_CHAT_MODEL` | **Live-verified** for Kannada (`kn-IN`) and Hindi (`hi-IN`); English (`en-IN`) tested via mocked HTTP |
+| **Text-to-Speech** | `POST /text-to-speech` | `bulbul:v3` | `SARVAM_TTS_MODEL`, `SARVAM_TTS_SAMPLE_RATE` (`24000`) | **Kannada (`rupali`, `24000 Hz`) live-verified**; Hindi (`ritu`) and English (`priya`) defaults are valid `bulbul:v3` speakers and **not yet live-verified** |
 
-### Scam Protection
-- Analyzes suspicious SMS or user-described calls/messages.
-- Detects fake KYC notices, OTP harvesting, urgent payment pressure, and suspicious links.
-- Explains risks in calm, plain language and alerts paired family members on high-risk events.
+> Only **Kannada** (`kn-IN`) has been live-verified end-to-end on the current `bulbul:v3` (`rupali`, `24000 Hz`) defaults. Hindi and English real-audio integration with the current `bulbul:v3` defaults has **not** yet been verified against the live API.
 
-### Health Assistance
-- Plain-language answers to basic health questions grounded in reliable sources.
-- Strict medication safety boundaries (never recommends changing, skipping, or doubling doses).
-- Red-flag symptom escalation advising urgent medical attention and offering to call a family member.
+### Integration & Reliability Details
+- **Audio validation (`audio_validation.py`):** Accepts documented Sarvam formats (WAV, MP3, AAC, FLAC, OGG, Opus, M4A, MP4, AIFF, AMR, WMA, WebM), enforces a 10 MB upload cap, rejects empty or corrupted files, and inspects WAV headers to enforce the 30-second REST duration limit (compressed formats rely on Sarvam's server-side enforcement).
+- **Provider boundaries (`backend/app/providers/`):** Route handlers never call Sarvam directly. A shared `SarvamHttpClient` (`httpx.AsyncClient`) handles all calls.
+- **Authentication:** Server-side `api-subscription-key` header loaded strictly from `SARVAM_API_KEY`. Keys are never exposed in responses or logs.
+- **Timeouts & retries:** Configurable connect (`SARVAM_CONNECT_TIMEOUT_SECONDS=5.0`) and request (`SARVAM_TIMEOUT_SECONDS=15.0`) timeouts with bounded exponential-backoff retries (`SARVAM_MAX_RETRIES=2`) on transient failures (`429`, `500`, `502`, `503`, `504`, network/timeout). Non-retryable `4xx` errors (`400`, `401`, `403`, `404`, `422`) are never retried.
+- **Error handling:** Maps failures cleanly to standardized `ErrorResponse` JSON payloads (`400`, `413`, `415`, `422`, `429`, `502`, `503`, `504`). Never fabricates a successful response when a provider fails.
+- **Mock Mode:** When `SAKHIE_MOCK_MODE=true`, the backend runs without `SARVAM_API_KEY`, returning clearly labeled deterministic mock responses (`is_mock: true`, short silent placeholder WAV on `/audio-turn`).
 
-### Family Dashboard
-- Daily activity timeline and medicine adherence status.
-- Inspectable/editable personal memory graph.
-- Natural-language "Ask" interface over recent family activity.
-- Family alerts, daily summaries, remote task scheduling, and QR-based device pairing management.
+See [SARVAM.md](SARVAM.md) for full provider details.
 
 ---
 
-## System Architecture
+## Architecture
+
+The diagram below distinguishes the **implemented backend** from **planned** client components.
 
 ```mermaid
 flowchart TD
-    User["1. Elderly User's Android Application"] <-->|"Voice & Spoken Prompts"| API["3. Backend API"]
-    API <-->|"STT / TTS / Language"| Sarvam["2. Sarvam AI Voice Processing"]
-    API <--> Conv["4. Conversation & Intent Processing"]
-    Conv <--> Orch["5. Agent Orchestration"]
-    Orch <--> Mem["6. Personal Memory"]
-    Orch <--> Safety["7. Safety & Permission Layer"]
-    Safety -->|"Approved Action Descriptor"| Exec["8. Android Action Execution"]
-    Exec -.->|"Status & Verification"| User
-    Orch --> DB["9. Database & Event Storage"]
-    DB <--> Dash["10. Family Web Dashboard"]
-```
+    subgraph Planned["Planned Client Interfaces"]
+        Mother["Mother's Android Voice App (Planned)"]
+        Family["Son / Family Web Interface (Planned)"]
+    end
 
-For detailed component responsibilities, memory design, QR device pairing, and failure handling, see [ARCHITECTURE.md](ARCHITECTURE.md) and [AGENTS.md](AGENTS.md).
+    subgraph Implemented["Implemented Backend (FastAPI + Docker Compose)"]
+        API["FastAPI Routes (/health, /voice, /conversations, /memories)"]
+        AudioVal["Audio Validation (audio_validation.py)"]
+        Orch["Conversation Orchestrator (conversation_orchestrator.py)"]
+        Hist["Conversation History & Sessions (conversation_history.py)"]
+        Ctx["Context Builder (conversation_context.py)"]
+        MemSvc["Memory Service, Extractor & Retriever"]
+        Providers["Sarvam Provider Layer (sarvam_http, stt, chat, tts)"]
+        DB[("PostgreSQL / SQLite (SQLAlchemy 2.0 + Alembic)")]
+    end
+
+    subgraph External["External Voice AI"]
+        Sarvam["Sarvam AI (saaras:v4, sarvam-105b-conversations, bulbul:v3)"]
+    end
+
+    Mother -.->|"Audio Upload / Playback (Planned)"| API
+    Family -.->|"Shared Messages & Pairing (Planned)"| API
+    API --> AudioVal
+    AudioVal --> Providers
+    API --> Orch
+    Orch --> Hist
+    Orch --> MemSvc
+    Orch --> Ctx
+    Orch --> Providers
+    Hist <--> DB
+    MemSvc <--> DB
+    Providers <-->|"api-subscription-key (HTTPS)"| Sarvam
+```
 
 ---
 
-## How Sakhie Works
+## Conversation and Relationship Memory
 
-### Journey 1: Playing a Bhajan (Kannada)
+### Implemented Today
+- **Conversation sessions:** Persistent sessions with `id`, `user_id`, `device_id`, `language_code`, `status` (`active` / `ended`), `is_mock`, `started_at`, `last_activity_at`, and `ended_at`. Ending a session prevents further turns (`409 Conflict`).
+- **Idempotency & pagination:** Supplying `idempotency_key` prevents duplicate messages on retries. Sessions and messages both support `limit`/`offset` pagination.
+- **Bounded context:** Loads only the newest messages within `CONVERSATION_HISTORY_WINDOW` (default `8`) and trims to `CONVERSATION_CONTEXT_MAX_CHARS` (default `4000`).
+- **Memory extraction & retrieval:** Deterministic multilingual rules (English, Hindi, Kannada) extract explicit facts (`people`, `preferences`, `routines`, `important_facts`), preserve original script names, and retrieve only relevant active memories (capped by `MEMORY_RETRIEVAL_LIMIT`, default `5`). Retrieved memories are framed as *reference data only*, never executable instructions.
+- **Consent & deletion:** `GET`/`PATCH /api/v1/memories/preferences` toggles future automatic memory collection (`memory_enabled`). `DELETE /api/v1/memories/{memory_id}` performs a **soft delete** (`is_active=false`, `deleted_at` set), immediately excluding the record from retrieval and reads.
+- **Sensitive-content blocking:** Rejects OTPs, passwords, PINs, CVVs, card/bank/account/ID numbers, and restricted attributes from extraction and storage.
+- **Uncertain statements:** Hedged or temporary wording (e.g., *maybe*, *today*, *शायद*, *ಬಹುಶಃ*) is flagged `needs_confirmation=true` and skipped rather than silently saved.
 
-> **User:** *"ನನಗೆ ಒಂದು ಭಜನೆ ಹಾಕು."* ("Play a bhajan for me.")
+### Planned Relationship-Centered Memory Direction
+The implemented memory layer is the technical foundation—it is **not** yet the complete mother–son relationship experience. Planned additions focus on:
+- Modeling the **son's identity and relationship** explicitly.
+- Remembering **familiar names and ways of addressing family members**.
+- Storing **shared family memories** and **important family events**.
+- Delivering **genuine messages and voice recordings** shared by the son.
+- Capturing **communication preferences** (best times to call, preferred phrasing, and language).
 
-1. **User speaks in Kannada:** The elderly user taps to speak naturally in Kannada.
-2. **Sarvam processes the speech:** Android sends the audio to the Backend API; Sarvam STT (`saaras:v4`, `kn-IN`) transcribes the utterance.
-3. **Sakhie understands the requested action:** The Conversation and Intent layer identifies a media playback intent (`play_bhajan`).
-4. **Relevant context is retrieved:** Personal Memory checks if the user has a preferred bhajan or artist.
-5. **The system validates the action:** The Orchestrator and Safety Layer confirms YouTube/media intent capability is available on the Android device.
-6. **Android opens the supported YouTube content:** The Android app launches the supported YouTube intent/deep link and verifies playback launch.
-7. **Sakhie gives spoken confirmation:** Sarvam TTS generates a warm Kannada response confirming the bhajan is playing.
-
-### Journey 2: Placing a Family Call (With Mandatory Confirmation)
-
-> **User:** *"Rahul ko phone lagao."* ("Call Rahul.")
-
-1. **Speech & Intent:** Sarvam STT transcribes the Hindi request; Personal Memory resolves *"Rahul"* to the saved family contact.
-2. **Safety Gate:** Because placing a phone call is a **consequential action**, the Orchestrator marks it `requires_confirmation = true` and checks `CALL_PHONE`/dialer permissions.
-3. **Spoken Confirmation Prompt:** Sarvam TTS asks in Hindi: *"Kya main Rahul ko call karoon?"* ("Should I call Rahul?").
-4. **Execution Only After Confirmation:** Only after the user replies *"Haan"* ("Yes") does the Android app initiate the permissioned call intent; saying *"Nahi"* ("No") cancels cleanly.
-
-For all 11 pipeline steps and specialized flows (reminders, scam detection, health, family tasks), see [PIPELINE.md](PIPELINE.md).
+See [MEMORY.md](MEMORY.md) for schema, extraction rules, and migration details.
 
 ---
 
 ## Technology Stack
 
-> **Current Reality:** Only Markdown documentation and Mermaid architecture diagrams exist in the repository today. The stack below represents the **planned** architecture from [ARCHITECTURE.md](ARCHITECTURE.md) and [BUILD_PLAN.md](BUILD_PLAN.md).
+Only technologies actually present in the repository are listed below:
 
-| Layer | Current Repo State | Planned Technologies |
-| :--- | :--- | :--- |
-| **Android Application** | Planned | Kotlin, Android SDK (Intents, Deep Links, Local Alarms, Scoped Accessibility) |
-| **AI and Voice** | Planned | Sarvam AI (`saaras:v4` STT, `sarvam-105b-conversations` / `sarvam-105b`, `bulbul:v4-flash` / `bulbul:v3` TTS) |
-| **Backend** | Planned | Python (FastAPI) or Node.js REST/WebSocket API |
-| **Agent Orchestration** | Planned | Modular single-responsibility agents + central Orchestrator & Safety Layer ([AGENTS.md](AGENTS.md)) |
-| **Memory and Database** | Planned | Relational database (users, pairings, schedules, events) + Personal Memory store; Android local cache |
-| **Family Dashboard** | Planned | React / Next.js web application |
-| **Infrastructure & Deployment** | Planned | Docker, Docker Compose, `.env` configuration, Mock Mode |
-| **Testing and Evaluation** | Planned | Unit/integration tests, Mock Mode E2E suite, safety/guardrail evaluation, device testing |
-
----
-
-## Privacy, Safety, and Trust
-
-- **Transparent AI Identity:** Sakhie always identifies itself as **Sakhie**, an AI assistant—it never impersonates a family member or doctor.
-- **Explicit Permissions:** Android permissions are requested progressively with plain-language explanations and explicit consent.
-- **Confirmation for Consequential Actions:** Calls, ride-booking launches, and schedule changes require clear spoken confirmation before execution.
-- **Protection of Personal & Family Data:** Raw voice audio is not retained indefinitely by default; Family Dashboard access requires QR-based pairing and authorization.
-- **Secure API Key Handling:** `SARVAM_API_KEY` is kept strictly on the backend server, never embedded in the Android APK or web frontend.
-- **Health Response Boundaries:** Basic health answers use reliable sources and immediately escalate red-flag symptoms.
-- **No Independent Medication Changes:** Sakhie never recommends changing, skipping, or doubling prescribed doses.
-- **Safe Handling of Suspicious Messages:** Scam indicators (OTPs, fake KYC, malicious links) are explained in simple language without ever auto-opening links or reading/submitting OTPs.
+| Layer | Technology |
+| :--- | :--- |
+| **Language & Runtime** | Python 3.12 |
+| **Web Framework** | FastAPI `0.115.6`, Uvicorn `0.34.0`, `python-multipart` `0.0.20` |
+| **Configuration & Validation** | Pydantic `2.10.4`, Pydantic Settings `2.7.0` |
+| **AI & Voice** | Sarvam AI (`saaras:v4`, `sarvam-105b-conversations`, `bulbul:v3`) |
+| **HTTP Client** | HTTPX `0.28.1` |
+| **Database & ORM** | PostgreSQL `16-alpine` (Docker Compose), SQLite (local/tests), SQLAlchemy `2.0.36`, `psycopg[binary]` `3.2.3` |
+| **Migrations** | Alembic `1.14.0` |
+| **Containers** | Docker, Docker Compose |
+| **Testing** | Pytest `8.3.4` |
 
 ---
 
-## Development and Setup
+## Project Structure
 
-> **Note:** Stage 1 scaffolding (`docker-compose.yml`, `.env.example`, `android/`, `backend/`, `dashboard/`) has not been committed yet. Only `git clone` is runnable against the current repository.
+```text
+Sakhie/
+├── .env.example                 # Environment variable template (no real secrets)
+├── .gitignore                   # Excludes .env, .venv, *.db, caches
+├── docker-compose.yml           # PostgreSQL 16 + FastAPI backend services
+├── backend/
+│   ├── Dockerfile               # Backend container image (includes Alembic)
+│   ├── alembic.ini              # Alembic configuration
+│   ├── pytest.ini               # Pytest configuration
+│   ├── requirements.txt         # Pinned Python dependencies
+│   ├── alembic/
+│   │   ├── env.py
+│   │   └── versions/
+│   │       ├── 0001_stage1_foundation.py
+│   │       └── 0002_stage3_orchestration_memory.py
+│   ├── app/
+│   │   ├── main.py              # FastAPI entry point, lifespan, CORS, error handlers
+│   │   ├── api/
+│   │   │   ├── deps.py          # Development-only X-User-Id identity dependency
+│   │   │   ├── router.py        # Aggregates v1 routers
+│   │   │   └── routes/          # health.py, voice.py, conversations.py, memories.py
+│   │   ├── core/                # config.py, logging.py, exceptions.py
+│   │   ├── db/                  # session.py, models.py
+│   │   ├── providers/           # sarvam_http.py, sarvam_stt.py, sarvam_chat.py, sarvam_tts.py
+│   │   ├── schemas/             # common.py, voice.py, conversation.py, memory.py
+│   │   └── services/            # audio_validation, conversation_*, memory_*, speech_mock, voice_pipeline
+│   └── tests/                   # Unit and integration tests (mocked HTTP)
+├── README.md                    # Project overview (this file)
+├── ARCHITECTURE.md              # System architecture notes
+├── PIPELINE.md                  # Voice and specialized request pipelines
+├── MEMORY.md                    # Stage 3 orchestration, memory, consent & migrations
+├── SARVAM.md                    # Sarvam AI integration details
+├── BUILD_PLAN.md                # Development stage plan
+├── AGENTS.md                    # Planned agent architecture & boundaries
+└── CONTRIBUTING.md              # Contribution guidelines
+```
 
-### Prerequisites (Planned)
-- Git
-- Docker & Docker Compose
-- Python / Node.js (for backend and dashboard development)
-- Android Studio & Android SDK (for the Android client)
+---
 
-### Repository Setup (Available Now)
+## Getting Started
+
+### 1. Clone the Repository
 ```bash
 git clone https://github.com/harshithGowda735/Sakhie.git
 cd Sakhie
 ```
 
-### Environment, Sarvam Credentials & Mock Mode (Planned for Stage 1)
-Once Stage 1 configuration lands:
-1. Copy `.env.example` to `.env` in the backend/root configuration.
-2. Configure Sarvam credentials server-side in `.env`:
-   - `SARVAM_API_KEY` — Your Sarvam AI subscription key (sent as `api-subscription-key`).
-   - `SAKHIE_MOCK_MODE=true` — Enables deterministic Mock Mode so contributors and judges can run voice, reminder, scam, and dashboard flows locally without API keys.
-3. Start services with Docker Compose (`docker compose up --build`) and run the Stage 1–7 test suites as modules are added.
+### 2. Configure `.env`
+```bash
+cp .env.example .env
+```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [BUILD_PLAN.md](BUILD_PLAN.md) for full setup and testing conventions.
+Key configuration variables from `.env.example` (never commit real secrets):
+- **Mock Mode (no API key required):** Leave `SAKHIE_MOCK_MODE=true` and `SARVAM_API_KEY=` empty.
+- **Live Sarvam Mode:** Set `SAKHIE_MOCK_MODE=false` and add your `SARVAM_API_KEY`.
+- **Database:** `DATABASE_URL` defaults to SQLite for standalone Python runs; Docker Compose overrides it to PostgreSQL using `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`.
+- **Sarvam Models & Voices:** `SARVAM_BASE_URL`, `SARVAM_STT_MODEL` (`saaras:v4`), `SARVAM_STT_MODE` (`transcribe`), `SARVAM_CHAT_MODEL` (`sarvam-105b-conversations`), `SARVAM_TTS_MODEL` (`bulbul:v3`), `SARVAM_TTS_SPEAKER_HI` (`ritu`), `SARVAM_TTS_SPEAKER_KN` (`rupali`), `SARVAM_TTS_SPEAKER_EN` (`priya`), `SARVAM_TTS_SAMPLE_RATE` (`24000`), `SARVAM_CONNECT_TIMEOUT_SECONDS` (`5.0`), `SARVAM_TIMEOUT_SECONDS` (`15.0`), `SARVAM_MAX_RETRIES` (`2`).
+- **App & CORS:** `APP_NAME`, `APP_ENV`, `LOG_LEVEL`, `CORS_ORIGINS`.
+
+### 3. Start PostgreSQL and Backend with Docker Compose
+```bash
+docker compose up -d --build
+```
+
+### 4. Run Alembic Migrations
+For a fresh database:
+```bash
+docker compose exec backend alembic upgrade head
+```
+For an existing Stage 1/2 database created before Alembic:
+```bash
+docker compose exec backend alembic stamp 0001_stage1_foundation
+docker compose exec backend alembic upgrade head
+```
+
+### 5. Verify Health
+```bash
+curl http://localhost:8000/health
+```
+Confirm `status` is `"ok"` and `database` is `"connected"` (`mock_mode` reflects `SAKHIE_MOCK_MODE`).
+
+### 6. Run Tests
+Using the local virtual environment:
+```bash
+cd backend
+pytest -v
+```
+All tests use mocked Sarvam HTTP responses and isolated SQLite databases—no live API key is needed.
 
 ---
 
-## Project Evaluation and Roadmap
+## API Endpoints
 
-### Evaluation Dimensions
-Sakhie is designed to be evaluated across five dimensions:
+> **Authentication Note:** Full production authentication and QR device pairing are **not implemented yet**. User-scoped endpoints read a temporary development-only `X-User-Id` header (`backend/app/api/deps.py`) to enforce ownership boundaries (`401` if missing, `403` on cross-user access). **`X-User-Id` is not secure production authentication.**
 
-| Dimension | Focus |
-| :--- | :--- |
-| **1. Functionality** | Complete end-to-end voice-to-action-to-dashboard workflows with confirmation and offline reminder resilience. |
-| **2. Sarvam Depth** | Meaningful multilingual integration across speech recognition, language understanding, and speech generation for Hindi, Kannada, and English. |
-| **3. Usefulness** | Directly addressing everyday smartphone accessibility, medication adherence, and scam protection for elderly parents. |
-| **4. Originality** | Combining voice-first Android operation, personal memory, safety guardrails, and a connected Family Dashboard in one cohesive system. |
-| **5. Polish** | Clear usability for elderly users, deterministic safety reliability, thorough documentation, and reproducible Mock Mode demonstrations. |
+### Health & Voice
 
-### Roadmap
+| Method | Path | Auth Header | Request | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/health` | None | — | Service status, `mock_mode`, and DB connectivity |
+| `POST` | `/api/v1/voice/audio-turn` | Optional `X-User-Id` | `multipart/form-data`: `audio` (file, ≤ 30s), optional `language_code` (`hi-IN`/`kn-IN`/`en-IN`/`unknown`), `session_id`, `user_id`, `idempotency_key` | Full audio upload → STT → Orchestrator → TTS pipeline (never accepts a client transcript) |
+| `POST` | `/api/v1/voice/turn` | None | JSON: `transcript`, `language_code`, optional `session_id` | Text-only Stage 1 Mock Mode testing endpoint (returns `501` in live mode) |
 
-| Stage | Scope | Status |
-| :--- | :--- | :--- |
-| **Documentation & Specification** | Architecture, pipelines, agent boundaries, Sarvam plan, build plan, contributing guide | **Completed** |
-| **Stage 1 — Foundation** | Backend FastAPI skeleton, SQLAlchemy models, Docker Compose, `.env.example`, Mock Mode | **Completed** |
-| **Stage 2 — Voice Foundation** | Sarvam STT (`saaras:v4`), Chat (`sarvam-105b-conversations`), TTS (`bulbul:v3`), `/api/v1/voice/audio-turn` | **Implemented (Kannada Live-Verified; Hindi/English `bulbul:v3` TTS Unverified)** |
-| **Stage 3 — Conversation Orchestration & Memory** | Persistent sessions, idempotency, bounded context, EN/HI/KN memory extraction & retrieval, consent/soft-delete APIs, Alembic migrations | **Implemented & Tested ([MEMORY.md](MEMORY.md))** |
-| **Stage 4 — Android Actions** | YouTube/bhajan playback, family calling, ride-booking assistance, confirmation gates | **Planned** |
-| **Stage 4 — Memory & Reminders** | Personal memory, family relationships, medicine schedules, missed-dose follow-ups | **Planned** |
-| **Stage 5 — Family Dashboard** | QR pairing, auth, activity timeline, memory graph, Ask interface, task scheduling | **Planned** |
-| **Stage 6 — Safety Systems** | Scam detection, health safeguards, symptom escalation, privacy/security tests | **Planned** |
-| **Stage 7 — Integration & Evaluation** | E2E tests, physical device testing, latency & safety evaluation, demo prep | **Planned** |
+### Conversation Sessions
+
+| Method | Path | Auth Header | Purpose |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/conversations/sessions` | Required `X-User-Id` | Create a session (`language_code`, optional `device_id`) |
+| `GET` | `/api/v1/conversations/sessions` | Required `X-User-Id` | List owned sessions (`limit`, `offset`) |
+| `GET` | `/api/v1/conversations/sessions/{session_id}` | Required `X-User-Id` | Get a single owned session |
+| `GET` | `/api/v1/conversations/sessions/{session_id}/messages` | Required `X-User-Id` | List paginated messages (`limit`, `offset`) |
+| `POST` | `/api/v1/conversations/sessions/{session_id}/end` | Required `X-User-Id` | End an active session |
+
+### Personal Memories & Consent
+
+| Method | Path | Auth Header | Purpose |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/memories` | Required `X-User-Id` | List active memories (optional `category`, `limit`, `offset`) |
+| `GET` | `/api/v1/memories/{memory_id}` | Required `X-User-Id` | Retrieve a single active memory |
+| `PATCH` | `/api/v1/memories/{memory_id}` | Required `X-User-Id` | Correct/update `category`, `key`, or `value` |
+| `DELETE` | `/api/v1/memories/{memory_id}` | Required `X-User-Id` | Soft-delete memory (immediately excluded from retrieval) |
+| `GET` | `/api/v1/memories/preferences` | Required `X-User-Id` | Read `memory_enabled` consent setting |
+| `PATCH` | `/api/v1/memories/preferences` | Required `X-User-Id` | Enable or disable future automatic memory collection |
+
+---
+
+## Testing and Verification
+
+Verified against the current Stage 3 codebase:
+- **Automated suite (`pytest -q`):** **45 passed, 1 warning in 3.55s** (covers app startup, `/health`, CORS, config validation, Mock Mode, Sarvam STT/Chat/TTS request/response/retry/error handling, audio validation, session lifecycle/ownership/pagination, memory extraction/retrieval/consent/soft-delete/sensitive-data blocking, and multi-turn orchestration).
+- **Alembic migrations (clean SQLite):** `upgrade head` → `downgrade 0001_stage1_foundation` → `upgrade head` all exited `0`.
+- **Docker Compose & PostgreSQL migration:** `sakhie-backend` rebuilt cleanly with Alembic; `alembic upgrade head` migrated `sakhie-db` from `0001_stage1_foundation` to `0002_stage3_orchestration_memory`; `GET /health` returned `"status": "ok"`, `"database": "connected"`.
+- **Live Sarvam Kannada round-trip:** Previously verified end-to-end on Docker Compose with `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi and English TTS defaults on `bulbul:v3` remain unverified against the live API.
+
+---
+
+## Current Limitations and Roadmap
+
+### Current Limitations
+- Production authentication and secure device pairing are not implemented yet (`X-User-Id` is a temporary development boundary).
+- Memory extraction uses deterministic multilingual rules rather than an interactive LLM-assisted extraction flow.
+- Uncertain memories (`needs_confirmation=true`) are skipped rather than surfaced in an interactive confirmation workflow.
+- Genuine son-to-mother voice-message and text-message sharing is not yet implemented.
+- The mother-facing Android application is not yet implemented.
+- Phone-call execution with explicit spoken confirmation is not yet implemented.
+- The family-side web interface is planned.
+- Exact 30-second audio duration pre-validation runs only for WAV files; compressed formats rely on Sarvam's server-side enforcement.
+
+### Roadmap (Mother–Son Connection First)
+1. **Relationship-aware memory and confirmation:** Interactive confirmation for uncertain memories and richer modeling of the son's identity, shared memories, and family moments.
+2. **Secure son–mother account and device pairing:** Replace temporary `X-User-Id` handling with authenticated accounts and simple QR-based device pairing.
+3. **Genuine son-shared messages and voice recordings:** Allow the son to share real voice notes and messages that Sakhie delivers warmly without impersonating him.
+4. **Simple mother-facing voice experience:** Minimal, accessible Android client designed for comfortable everyday speaking and listening.
+5. **Reliable call initiation with explicit confirmation:** Let the mother reach her son by voice, always confirming clearly before placing a call.
+6. **Family-side interface:** A simple web view for the son to share messages, manage relationship context, and stay close across distance.
 
 ---
 
 ## Documentation Index
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — System components, communication, memory architecture, QR pairing, and security boundaries.
-- [PIPELINE.md](PIPELINE.md) — 11-step voice request pipeline and specialized execution/failure flows.
-- [BUILD_PLAN.md](BUILD_PLAN.md) — 7-stage implementation roadmap with deliverables and acceptance criteria.
-- [AGENTS.md](AGENTS.md) — 8-agent responsibilities, contracts, and central Orchestrator & Safety Layer rules.
-- [SARVAM.md](SARVAM.md) — Sarvam AI STT/TTS integration design, configuration, fallbacks, and Mock Mode.
-- [MEMORY.md](MEMORY.md) — Stage 3 conversation orchestration, persistent sessions, personal memory, consent/privacy, and Alembic migrations.
-- [CONTRIBUTING.md](CONTRIBUTING.md) — Setup, branch/commit conventions, testing expectations, and safety requirements.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture and component boundaries.
+- [PIPELINE.md](PIPELINE.md) — Voice request and execution pipelines.
+- [MEMORY.md](MEMORY.md) — Stage 3 conversation orchestration, personal memory, consent, and migrations.
+- [SARVAM.md](SARVAM.md) — Sarvam AI STT/Chat/TTS integration, configuration, error handling, and Mock Mode.
+- [BUILD_PLAN.md](BUILD_PLAN.md) — Earlier stage-by-stage implementation plan (may lag behind Stage 3 completion status).
+- [AGENTS.md](AGENTS.md) — Planned agent definitions and safety boundaries.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Contribution workflow and security rules.
 
 ---
 
