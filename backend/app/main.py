@@ -11,6 +11,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.db.session import engine, init_db
+from app.providers.sarvam_http import SarvamHttpClient
 
 
 def create_app(custom_settings: Settings | None = None) -> FastAPI:
@@ -20,7 +21,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     logger = get_logger("sakhie.app")
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app_instance: FastAPI) -> AsyncIterator[None]:
         logger.info(
             "Starting %s (env=%s, mock_mode=%s)",
             settings.app_name,
@@ -28,13 +29,24 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
             settings.sakhie_mock_mode,
         )
         init_db(engine)
-        yield
-        logger.info("Shutting down %s", settings.app_name)
+        sarvam_client: SarvamHttpClient | None = None
+        if not settings.sakhie_mock_mode:
+            sarvam_client = SarvamHttpClient(settings=settings)
+        app_instance.state.sarvam_http_client = sarvam_client
+        try:
+            yield
+        finally:
+            if sarvam_client is not None:
+                await sarvam_client.aclose()
+            logger.info("Shutting down %s", settings.app_name)
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.1.0",
-        description="Backend foundation for Sakhie, a voice-first companion for elderly users.",
+        version="0.2.0",
+        description=(
+            "Backend API for Sakhie, a multilingual voice-first AI companion "
+            "for elderly users powered by Sarvam AI."
+        ),
         lifespan=lifespan,
     )
 

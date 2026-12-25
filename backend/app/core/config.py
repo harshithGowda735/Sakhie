@@ -28,8 +28,22 @@ class Settings(BaseSettings):
     sarvam_api_key: str = Field(default="")
     sarvam_base_url: str = Field(default="https://api.sarvam.ai")
     sarvam_stt_model: str = Field(default="saaras:v4")
+    sarvam_stt_mode: Literal[
+        "transcribe", "translate", "verbatim", "translit", "codemix"
+    ] = Field(default="transcribe")
+    sarvam_chat_model: str = Field(default="sarvam-105b-conversations")
     sarvam_tts_model: str = Field(default="bulbul:v4-flash")
+    sarvam_tts_speaker_hi: str = Field(default="aparna_hi_customer")
+    sarvam_tts_speaker_kn: str = Field(default="shubh_enhi_ads")
+    sarvam_tts_speaker_en: str = Field(default="simran_en_customer")
+    sarvam_tts_sample_rate: int = Field(default=22050)
+    sarvam_connect_timeout_seconds: float = Field(default=5.0, gt=0.0, le=60.0)
     sarvam_timeout_seconds: float = Field(default=15.0, gt=0.0, le=120.0)
+    sarvam_max_retries: int = Field(default=2, ge=0, le=5)
+
+    sarvam_max_audio_duration_seconds: float = Field(default=30.0, gt=0.0, le=30.0)
+    sarvam_max_audio_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+    sarvam_max_tts_chars: int = Field(default=2500, gt=0, le=2500)
 
     @field_validator("database_url")
     @classmethod
@@ -47,6 +61,14 @@ class Settings(BaseSettings):
             raise ValueError("SARVAM_BASE_URL must start with http:// or https://.")
         return cleaned
 
+    @field_validator("sarvam_tts_sample_rate")
+    @classmethod
+    def validate_sample_rate(cls, value: int) -> int:
+        allowed = {8000, 16000, 22050, 24000, 32000, 44100, 48000}
+        if value not in allowed:
+            raise ValueError(f"SARVAM_TTS_SAMPLE_RATE must be one of {sorted(allowed)}.")
+        return value
+
     @model_validator(mode="after")
     def validate_sarvam_credentials_for_live_mode(self) -> "Settings":
         if not self.sakhie_mock_mode and not self.sarvam_api_key.strip():
@@ -54,6 +76,15 @@ class Settings(BaseSettings):
                 "SARVAM_API_KEY is required when SAKHIE_MOCK_MODE=false."
             )
         return self
+
+    def speaker_for_language(self, language_code: str) -> str:
+        """Return the configured Sarvam TTS speaker ID for the requested language."""
+        mapping = {
+            "hi-IN": self.sarvam_tts_speaker_hi,
+            "kn-IN": self.sarvam_tts_speaker_kn,
+            "en-IN": self.sarvam_tts_speaker_en,
+        }
+        return mapping.get(language_code, self.sarvam_tts_speaker_en)
 
     @property
     def cors_origin_list(self) -> list[str]:

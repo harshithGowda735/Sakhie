@@ -1,6 +1,6 @@
 # Sakhie — Request & Execution Pipelines
 
-> **Status:** Planned pipeline specification. Currently, the **Sakhie** repository contains documentation only (`README.md`, `ARCHITECTURE.md`, and `PIPELINE.md`); no application code or live integrations have been implemented yet.
+> **Status:** Backend audio voice-turn pipeline (`POST /api/v1/voice/audio-turn`: audio validation → Sarvam STT → DB session context → Sarvam Chat → Sarvam TTS → base64 WAV response) is **implemented and unit-tested with mocked HTTP**. Phone action execution, reminders, scam detection, health escalation, and family dashboard sync remain **planned**.
 
 This document traces how voice requests, reminders, safety checks, and family-scheduled tasks move through **Sakhie**. It aligns with the components and boundaries defined in [ARCHITECTURE.md](ARCHITECTURE.md) and [README.md](README.md).
 

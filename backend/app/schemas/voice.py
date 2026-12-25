@@ -1,14 +1,19 @@
-"""Schemas for the voice pipeline foundation and mock mode."""
+"""Schemas for the voice pipeline (audio turns and text-only mock testing)."""
 
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 SupportedLanguage = Literal["hi-IN", "kn-IN", "en-IN"]
+LanguageHint = Literal["hi-IN", "kn-IN", "en-IN", "unknown"]
 
 
 class VoiceTurnRequest(BaseModel):
-    """Input payload for testing a voice turn before live Sarvam integration."""
+    """Input payload for the text-only Stage 1 mock testing endpoint.
+
+    Note: Not proof of real STT processing. Use POST /api/v1/voice/audio-turn
+    for the real audio upload -> Sarvam STT -> Chat -> TTS pipeline.
+    """
 
     transcript: str = Field(
         min_length=1,
@@ -26,7 +31,7 @@ class VoiceTurnRequest(BaseModel):
 
 
 class VoiceTurnResponse(BaseModel):
-    """Response payload clearly identifying whether mock mode was used."""
+    """Response payload for the text-only mock testing endpoint."""
 
     session_id: str
     language_code: SupportedLanguage
@@ -41,3 +46,43 @@ class VoiceTurnResponse(BaseModel):
     notice: str = Field(
         description="Explicit disclosure about mock vs. live processing."
     )
+
+
+class ProviderStepMetadata(BaseModel):
+    """Metadata describing the provider/model used for one pipeline stage."""
+
+    provider: str
+    model: str
+    request_id: str | None = None
+    speaker: str | None = None
+
+
+class VoicePipelineMetadata(BaseModel):
+    """Per-stage provider metadata for an end-to-end voice turn."""
+
+    stt: ProviderStepMetadata
+    chat: ProviderStepMetadata
+    tts: ProviderStepMetadata
+
+
+class VoiceAudioTurnResponse(BaseModel):
+    """Response returned by POST /api/v1/voice/audio-turn."""
+
+    request_id: str = Field(description="Backend correlation ID for this voice turn.")
+    session_id: str = Field(description="Conversation session ID.")
+    transcript: str = Field(description="Recognized transcript produced by STT.")
+    detected_language: SupportedLanguage = Field(
+        description="BCP-47 language code detected or confirmed for this turn."
+    )
+    language_probability: float | None = Field(
+        default=None,
+        description="Language detection confidence when auto-detection was used.",
+    )
+    reply_text: str = Field(description="Assistant text response sent to TTS.")
+    audio_base64: str = Field(description="Base64-encoded WAV audio response.")
+    audio_format: str = Field(default="wav", description="Audio container format.")
+    providers: VoicePipelineMetadata
+    is_mock: bool = Field(
+        description="False for live Sarvam AI calls; True for local Mock Mode."
+    )
+    notice: str = Field(description="Explicit execution-mode disclosure.")

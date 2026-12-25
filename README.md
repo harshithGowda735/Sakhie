@@ -6,11 +6,11 @@
 
 **Sakhie** is a multilingual, voice-first AI phone companion designed to help elderly parents independently operate their Android smartphones through natural conversations in **Hindi**, **Kannada**, and **English**. Instead of forcing older adults to navigate small touch targets, nested menus, or English-only interfaces, Sakhie listens to natural speech, understands intent in context, validates safety and permissions, executes supported Android actions, remembers personal context, and keeps designated family members informed.
 
-> **Repository Status:** This repository currently contains the complete **project specification and technical documentation** (`README.md`, `ARCHITECTURE.md`, `PIPELINE.md`, `BUILD_PLAN.md`, `AGENTS.md`, `SARVAM.md`, `CONTRIBUTING.md`). Application source code, Docker Compose configuration, and live Sarvam AI API integrations are **planned** and not yet implemented.
+> **Repository Status:** Stage 1 (Backend Foundation & Mock Mode) and Stage 2 (Sarvam AI STT, Conversation & TTS backend pipeline) are **implemented and unit-tested** (`33/33` pytest tests passing with mocked HTTP). Live Sarvam API verification requires setting `SARVAM_API_KEY`. The Android application, agent workflows, action execution, and Family Web Dashboard remain **planned**.
 
-![Status](https://img.shields.io/badge/status-specification%20%26%20planned%20architecture-blue)
+![Status](https://img.shields.io/badge/status-Stage%202%20backend%20implemented-blue)
 ![Languages](https://img.shields.io/badge/languages-Hindi%20%7C%20Kannada%20%7C%20English-teal)
-![Voice%20AI](https://img.shields.io/badge/voice%20intelligence-Sarvam%20AI%20(planned)-orange)
+![Voice%20AI](https://img.shields.io/badge/voice%20intelligence-Sarvam%20AI-orange)
 
 ---
 
@@ -42,7 +42,7 @@ Everyday smartphone tasks—calling a relative, playing devotional music, bookin
 
 ## Powered by Sarvam AI — Multilingual Voice Intelligence
 
-> **Integration Status:** **Planned.** No Sarvam AI SDK calls or API client code exist in the repository yet. The technical design below is grounded in verified `docs.sarvam.ai` specifications and detailed in [SARVAM.md](SARVAM.md).
+> **Integration Status:** **Implemented & unit-tested (mocked HTTP)** in `backend/app/providers/` and `POST /api/v1/voice/audio-turn`. Live Sarvam API round-trip testing requires configuring `SARVAM_API_KEY` with `SAKHIE_MOCK_MODE=false`. See [SARVAM.md](SARVAM.md) for full details.
 
 Sarvam AI is the planned multilingual voice and language intelligence backbone of Sakhie, enabling elderly users to converse naturally in **Hindi (`hi-IN`)**, **Kannada (`kn-IN`)**, and **Indian English (`en-IN`)** without adapting how they speak.
 
@@ -269,8 +269,8 @@ Sakhie is designed to be evaluated across five dimensions:
 | Stage | Scope | Status |
 | :--- | :--- | :--- |
 | **Documentation & Specification** | Architecture, pipelines, agent boundaries, Sarvam plan, build plan, contributing guide | **Completed** |
-| **Stage 1 — Foundation** | Monorepo structure, backend/Android/dashboard skeletons, DB, Docker Compose, Mock Mode | **Planned** |
-| **Stage 2 — Voice Foundation** | Speech capture, Sarvam STT/TTS, `hi-IN`/`kn-IN`/`en-IN` handling, intent pipeline | **Planned** |
+| **Stage 1 — Foundation** | Backend FastAPI skeleton, SQLAlchemy models, Docker Compose, `.env.example`, Mock Mode | **Completed** |
+| **Stage 2 — Voice Foundation** | Sarvam STT (`saaras:v4`), Chat (`sarvam-105b-conversations`), TTS (`bulbul:v4-flash`), `/api/v1/voice/audio-turn` | **Implemented (Mocked Tests Passing; Live Key Pending)** |
 | **Stage 3 — Android Actions** | YouTube/bhajan playback, family calling, ride-booking assistance, confirmation gates | **Planned** |
 | **Stage 4 — Memory & Reminders** | Personal memory, family relationships, medicine schedules, missed-dose follow-ups | **Planned** |
 | **Stage 5 — Family Dashboard** | QR pairing, auth, activity timeline, memory graph, Ask interface, task scheduling | **Planned** |

@@ -1,6 +1,6 @@
 # Sakhie — System Architecture
 
-> **Status:** Planned technical architecture. Currently, the **Sakhie** repository contains documentation only (`README.md`, `ARCHITECTURE.md`, and `PIPELINE.md`); no application code or live integrations have been implemented yet.
+> **Status:** Backend Stage 1 (FastAPI foundation, SQLAlchemy models, Docker Compose, Mock Mode) and Stage 2 (Sarvam AI STT/Chat/TTS provider layer and `POST /api/v1/voice/audio-turn`) are **implemented and tested with mocked HTTP**. Live Sarvam API verification, the Android application, agent orchestration, and the Family Web Dashboard remain **planned**.
 
 This document describes the planned modular architecture of **Sakhie**, a voice-first Android companion for elderly users and their families. It uses the same terminology and safety boundaries defined in [README.md](README.md).
 
