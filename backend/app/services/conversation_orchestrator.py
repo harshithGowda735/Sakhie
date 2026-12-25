@@ -1,4 +1,4 @@
-"""Conversation orchestrator coordinating sessions, context, memories, and chat."""
+"""Conversation orchestrator coordinating sessions, confirmation, memories, and chat."""
 
 from dataclasses import dataclass
 
@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.logging import get_logger
+from app.db.models import PendingMemory
 from app.providers.sarvam_chat import SarvamChatProvider
 from app.services.conversation_context import build_conversation_context
 from app.services.conversation_history import (
@@ -14,11 +15,21 @@ from app.services.conversation_history import (
     persist_conversation_turn,
     resolve_or_create_session,
 )
+from app.services.memory_confirmation import (
+    classify_confirmation_reply,
+    confirmation_clarify_reply,
+    confirmation_rejected_reply,
+    confirmation_saved_reply,
+)
 from app.services.memory_extractor import extract_memory_candidates
 from app.services.memory_retriever import retrieve_relevant_memories
 from app.services.memory_service import (
+    confirm_pending_memory,
     create_pending_memory,
+    expire_stale_pending_memories,
     get_memory_preference,
+    list_pending_memories,
+    reject_pending_memory,
     upsert_memory,
 )
 
@@ -36,11 +47,12 @@ class OrchestratedTurnResult:
     retrieved_memory_ids: list[str]
     extracted_memories_count: int
     pending_confirmation_memories: int
+    confirmation_prompt: str | None = None
     replayed: bool = False
 
 
 class ConversationOrchestrator:
-    """Coordinates session resolution, bounded context, memory retrieval/extraction, and chat."""
+    """Coordinates session resolution, spoken confirmation, memories, context, and chat."""
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
@@ -82,14 +94,121 @@ class ConversationOrchestrator:
                     replayed=True,
                 )
 
-        # 3. Load bounded recent conversation history.
+        # 3. Check for an active spoken memory confirmation on THIS session first.
+        if user_id and session.awaiting_pending_memory_id:
+            expire_stale_pending_memories(db, user_id)
+            pending_row = db.get(PendingMemory, session.awaiting_pending_memory_id)
+
+            if (
+                pending_row is None
+                or pending_row.user_id != user_id
+                or pending_row.status != "pending"
+            ):
+                # Safely clear stale/resolved/foreign pointer and continue normal conversation.
+                session.awaiting_pending_memory_id = None
+                db.commit()
+            else:
+                decision = classify_confirmation_reply(transcript)
+                if decision == "confirm":
+                    _p, saved_mem = confirm_pending_memory(db, pending_row.id, user_id)
+                    session.awaiting_pending_memory_id = None
+                    reply_text = confirmation_saved_reply(saved_mem.value, language_code)
+
+                    # If another pending candidate exists for this session, ask about it next.
+                    remaining, _ = list_pending_memories(db, user_id, status_filter="pending", limit=1)
+                    next_prompt = None
+                    if remaining:
+                        session.awaiting_pending_memory_id = remaining[0].id
+                        next_prompt = remaining[0].prompt_text
+                        if next_prompt:
+                            reply_text = f"{reply_text} {next_prompt}"
+
+                    db.commit()
+                    persist_conversation_turn(
+                        db=db,
+                        session=session,
+                        language_code=language_code,
+                        user_text=transcript,
+                        assistant_text=reply_text,
+                        is_mock=is_mock,
+                        idempotency_key=idempotency_key,
+                    )
+                    return OrchestratedTurnResult(
+                        session_id=session.id,
+                        reply_text=reply_text,
+                        chat_request_id=None,
+                        chat_model="confirmation-resolver",
+                        retrieved_memory_ids=[],
+                        extracted_memories_count=1,
+                        pending_confirmation_memories=len(remaining),
+                        confirmation_prompt=next_prompt,
+                    )
+
+                if decision == "reject":
+                    rejected_val = pending_row.value
+                    reject_pending_memory(db, pending_row.id, user_id)
+                    session.awaiting_pending_memory_id = None
+                    reply_text = confirmation_rejected_reply(rejected_val, language_code)
+
+                    remaining, _ = list_pending_memories(db, user_id, status_filter="pending", limit=1)
+                    next_prompt = None
+                    if remaining:
+                        session.awaiting_pending_memory_id = remaining[0].id
+                        next_prompt = remaining[0].prompt_text
+                        if next_prompt:
+                            reply_text = f"{reply_text} {next_prompt}"
+
+                    db.commit()
+                    persist_conversation_turn(
+                        db=db,
+                        session=session,
+                        language_code=language_code,
+                        user_text=transcript,
+                        assistant_text=reply_text,
+                        is_mock=is_mock,
+                        idempotency_key=idempotency_key,
+                    )
+                    return OrchestratedTurnResult(
+                        session_id=session.id,
+                        reply_text=reply_text,
+                        chat_request_id=None,
+                        chat_model="confirmation-resolver",
+                        retrieved_memory_ids=[],
+                        extracted_memories_count=0,
+                        pending_confirmation_memories=len(remaining),
+                        confirmation_prompt=next_prompt,
+                    )
+
+                # Ambiguous reply: keep pointer intact and ask to clarify (never auto-confirm/reject).
+                clarify_text = confirmation_clarify_reply(pending_row.prompt_text, language_code)
+                persist_conversation_turn(
+                    db=db,
+                    session=session,
+                    language_code=language_code,
+                    user_text=transcript,
+                    assistant_text=clarify_text,
+                    is_mock=is_mock,
+                    idempotency_key=idempotency_key,
+                )
+                return OrchestratedTurnResult(
+                    session_id=session.id,
+                    reply_text=clarify_text,
+                    chat_request_id=None,
+                    chat_model="confirmation-resolver",
+                    retrieved_memory_ids=[],
+                    extracted_memories_count=0,
+                    pending_confirmation_memories=1,
+                    confirmation_prompt=pending_row.prompt_text,
+                )
+
+        # 4. Load bounded recent conversation history.
         recent_events = get_recent_messages(
             db=db,
             session_id=session.id,
             window=self._settings.conversation_history_window,
         )
 
-        # 4. Retrieve only relevant active personal memories.
+        # 5. Retrieve ONLY confirmed active personal memories.
         memories = retrieve_relevant_memories(
             db=db,
             user_id=user_id,
@@ -97,7 +216,7 @@ class ConversationOrchestrator:
             limit=self._settings.memory_retrieval_limit,
         )
 
-        # 5. Build bounded context bundle.
+        # 6. Build bounded context bundle.
         context_bundle = build_conversation_context(
             session=session,
             recent_events=recent_events,
@@ -106,7 +225,7 @@ class ConversationOrchestrator:
             max_chars=self._settings.conversation_context_max_chars,
         )
 
-        # 6. Generate assistant response (Sarvam Chat or Mock Mode).
+        # 7. Generate assistant response (Sarvam Chat or Mock Mode).
         if is_mock:
             reply_text = mock_reply_text or "Hello, I am Sakhie. This is a mock response."
             chat_req_id = None
@@ -124,20 +243,10 @@ class ConversationOrchestrator:
             chat_req_id = chat_result.request_id
             chat_model = chat_result.model
 
-        # 7. Persist user message + assistant response atomically.
-        user_event, _assistant_event = persist_conversation_turn(
-            db=db,
-            session=session,
-            language_code=language_code,
-            user_text=transcript,
-            assistant_text=reply_text,
-            is_mock=is_mock,
-            idempotency_key=idempotency_key,
-        )
-
         # 8. Trigger safe memory extraction (failures never break the conversation).
         saved_count = 0
         pending_count = 0
+        first_pending: PendingMemory | None = None
         if user_id and self._settings.memory_auto_extract_enabled:
             try:
                 pref = get_memory_preference(db, user_id)
@@ -158,10 +267,11 @@ class ConversationOrchestrator:
                                 evidence_text=candidate.evidence_text,
                                 prompt_text=candidate.prompt_text,
                                 source_session_id=session.id,
-                                source_event_id=user_event.id,
                             )
                             if pending is not None:
                                 pending_count += 1
+                                if first_pending is None:
+                                    first_pending = pending
                             continue
                         upsert_memory(
                             db=db,
@@ -172,13 +282,32 @@ class ConversationOrchestrator:
                             confidence=candidate.confidence,
                             evidence_text=candidate.evidence_text,
                             source_session_id=session.id,
-                            source_event_id=user_event.id,
                         )
                         saved_count += 1
             except Exception:
                 logger.warning(
                     "Memory extraction failed safely (session_id=%s)", session.id
                 )
+
+        # If a pending candidate was queued and nothing is currently awaiting confirmation,
+        # attach it to this session and ask the mother clearly in her language.
+        confirmation_prompt: str | None = None
+        if first_pending is not None and session.awaiting_pending_memory_id is None:
+            session.awaiting_pending_memory_id = first_pending.id
+            confirmation_prompt = first_pending.prompt_text
+            if confirmation_prompt:
+                reply_text = f"{reply_text} {confirmation_prompt}"
+
+        # 9. Persist user message + assistant response atomically.
+        persist_conversation_turn(
+            db=db,
+            session=session,
+            language_code=language_code,
+            user_text=transcript,
+            assistant_text=reply_text,
+            is_mock=is_mock,
+            idempotency_key=idempotency_key,
+        )
 
         return OrchestratedTurnResult(
             session_id=session.id,
@@ -188,5 +317,6 @@ class ConversationOrchestrator:
             retrieved_memory_ids=context_bundle.included_memory_ids,
             extracted_memories_count=saved_count,
             pending_confirmation_memories=pending_count,
+            confirmation_prompt=confirmation_prompt,
             replayed=False,
         )

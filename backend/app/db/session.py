@@ -2,7 +2,7 @@
 
 from collections.abc import Generator
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import Settings, get_settings
@@ -13,11 +13,19 @@ class Base(DeclarativeBase):
 
 
 def build_engine(database_url: str) -> Engine:
-    """Create a SQLAlchemy engine configured for SQLite or PostgreSQL."""
-    connect_args = (
-        {"check_same_thread": False} if database_url.startswith("sqlite") else {}
-    )
-    return create_engine(database_url, pool_pre_ping=True, connect_args=connect_args)
+    """Create a SQLAlchemy engine configured for SQLite (with FKs ON) or PostgreSQL."""
+    is_sqlite = database_url.startswith("sqlite")
+    connect_args = {"check_same_thread": False} if is_sqlite else {}
+    eng = create_engine(database_url, pool_pre_ping=True, connect_args=connect_args)
+
+    if is_sqlite:
+        @event.listens_for(eng, "connect")
+        def _set_sqlite_pragma(dbapi_connection, _connection_record) -> None:
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
+    return eng
 
 
 def build_session_factory(engine: Engine) -> sessionmaker[Session]:
@@ -27,7 +35,6 @@ def build_session_factory(engine: Engine) -> sessionmaker[Session]:
 
 def init_db(engine: Engine) -> None:
     """Create database tables for the initial foundation models."""
-    # Import models so metadata is registered before create_all
     import app.db.models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.exceptions import AppError
-from app.db.models import PendingMemory
+from app.db.models import PendingMemory, User
 from app.providers.sarvam_chat import build_sakhie_system_prompt
 from app.services.conversation_orchestrator import ConversationOrchestrator
 from app.services.memory_extractor import extract_memory_candidates
@@ -82,6 +82,8 @@ def test_pending_confirmation_edit_confirm_reject_and_isolation(
     db_gen = client.app.dependency_overrides[get_db]()
     db = next(db_gen)
     try:
+        db.add(User(id="mother-1", name="mother-1", role="elderly", preferred_language="kn-IN"))
+        db.commit()
         res = asyncio.run(
             orch.process_turn(
                 db=db,
@@ -141,6 +143,8 @@ def test_pending_confirmation_edit_confirm_reject_and_isolation(
 def test_pending_rejection_never_activates_and_avoids_reasking_confirmed(
     db_session: Session,
 ) -> None:
+    db_session.add(User(id="m2", name="m2", role="elderly", preferred_language="kn-IN"))
+    db_session.commit()
     p = create_pending_memory(
         db_session,
         user_id="m2",
@@ -172,6 +176,8 @@ def test_pending_rejection_never_activates_and_avoids_reasking_confirmed(
 
 
 def test_confirmed_retrieval_and_no_invented_travel_dates(db_session: Session) -> None:
+    db_session.add(User(id="m3", name="m3", role="elderly", preferred_language="kn-IN"))
+    db_session.commit()
     upsert_memory(db_session, "m3", "son_and_family", "son_name", "ಅರವಿಂದ್")
     upsert_memory(db_session, "m3", "shared_memories", "family_trip", "ಮೈಸೂರು")
 
@@ -193,6 +199,8 @@ def test_confirmed_retrieval_and_no_invented_travel_dates(db_session: Session) -
 
 
 def test_memory_disabled_skips_both_confirmed_and_pending(db_session: Session) -> None:
+    db_session.add(User(id="opt-out", name="opt-out", role="elderly", preferred_language="kn-IN"))
+    db_session.commit()
     set_memory_preference(db_session, "opt-out", memory_enabled=False)
     orch = ConversationOrchestrator(Settings(sakhie_mock_mode=True))
     res = asyncio.run(
@@ -215,6 +223,11 @@ def test_memory_disabled_skips_both_confirmed_and_pending(db_session: Session) -
 def test_stale_pending_memory_expires_and_sensitive_rejected(
     db_session: Session,
 ) -> None:
+    db_session.add_all([
+        User(id="u-sec", name="u-sec", role="elderly", preferred_language="en-IN"),
+        User(id="u-exp", name="u-exp", role="elderly", preferred_language="en-IN"),
+    ])
+    db_session.commit()
     with pytest.raises(AppError) as exc:
         create_pending_memory(
             db_session, "u-sec", "son_and_family", "bank_pin", "1234", 0.5

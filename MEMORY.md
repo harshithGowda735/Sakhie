@@ -1,6 +1,6 @@
 # Sakhie — Conversation Orchestration & Personal Memory
 
-> **Status:** Implemented and tested in the backend (`54/54` pytest tests passing; Alembic migrations `0001` → `0002` → `0003` verified). Stage 4A adds **relationship-aware memory categories** and a **persistent pending-confirmation workflow** centered on the mother–son relationship. Android integration, confirmation-gated calling, and the family-side interface remain **planned**.
+> **Status:** Implemented and tested in the backend (`60/60` pytest tests passing with SQLite `PRAGMA foreign_keys=ON`; Alembic migrations `0001` → `0002` → `0003` → `0004` verified on SQLite and live PostgreSQL). Stage 4A.1 adds **concurrent-safe dev user provisioning**, **Kannada/Hindi/English two-sentence pronoun extraction**, and **session-scoped spoken yes/no confirmation** (`awaiting_pending_memory_id`). Android integration, confirmation-gated calling, and the family-side interface remain **planned**.
 
 This document describes Sakhie's persistent conversation orchestration and structured personal memory foundation introduced in Stage 3.
 
@@ -110,6 +110,7 @@ Revisions in `backend/alembic/versions/`:
 - `0001_stage1_foundation` — Base tables (`users`, `family_relationships`, `devices`, `conversation_sessions`, `conversation_events`)
 - `0002_stage3_orchestration_memory` — Session/event extensions (`status`, `last_activity_at`, `role`, `idempotency_key`, `sequence_number`), `personal_memories`, and `memory_preferences`
 - `0003_stage4a_confirmation` — Adds `pending_memories` confirmation table with expiration and ownership indexes
+- `0004_stage4a1_awaiting_confirm` — Adds nullable FK `awaiting_pending_memory_id` on `conversation_sessions` for unambiguous spoken confirmation
 
 **Clean database:**
 ```powershell

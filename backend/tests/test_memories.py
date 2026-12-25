@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppError
+from app.db.models import User
 from app.schemas.memory import MemoryUpdateRequest
 from app.services.memory_extractor import extract_memory_candidates
 from app.services.memory_retriever import retrieve_relevant_memories
@@ -54,9 +55,16 @@ def test_ambiguous_or_temporary_statements_require_confirmation() -> None:
     assert candidates[0].needs_confirmation is True
 
 
+def _seed_user(db: Session, user_id: str) -> None:
+    if db.get(User, user_id) is None:
+        db.add(User(id=user_id, name=user_id, role="elderly", preferred_language="kn-IN"))
+        db.commit()
+
+
 def test_sensitive_information_excluded_from_extraction_and_storage(
     db_session: Session,
 ) -> None:
+    _seed_user(db_session, "u1")
     assert extract_memory_candidates("My OTP is 123456.") == []
     assert extract_memory_candidates("My daughter's name is password 123456.") == []
 
@@ -70,6 +78,7 @@ def test_sensitive_information_excluded_from_extraction_and_storage(
 
 
 def test_duplicate_prevention_retrieval_and_soft_delete(db_session: Session) -> None:
+    _seed_user(db_session, "u1")
     m1 = upsert_memory(db_session, "u1", "people", "daughter_name", "Ananya")
     m2 = upsert_memory(db_session, "u1", "people", "daughter_name", "Ananya Rao")
     assert m1.id == m2.id

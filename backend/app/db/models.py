@@ -128,6 +128,11 @@ class ConversationSession(Base):
     ended_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    awaiting_pending_memory_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("pending_memories.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
     events: Mapped[list["ConversationEvent"]] = relationship(
         back_populates="session", cascade="all, delete-orphan"

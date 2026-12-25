@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import optional_dev_user_id
+from app.api.deps import ensure_user_exists, optional_dev_user_id
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AppError
 from app.db.session import get_db
@@ -62,11 +62,15 @@ async def voice_audio_turn(
         content_type=audio.content_type,
         settings=settings,
     )
+    resolved_user_id = header_user_id or ((user_id or "").strip() or None)
+    if resolved_user_id and header_user_id is None:
+        ensure_user_exists(db=db, user_id=resolved_user_id, settings=settings)
+
     return await run_audio_voice_turn(
         audio=validated,
         language_hint=language_code,
         session_id=session_id,
-        user_id=header_user_id or user_id,
+        user_id=resolved_user_id,
         db=db,
         settings=settings,
         http_client=sarvam_client,

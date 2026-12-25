@@ -253,11 +253,54 @@ _LANGUAGE_PREF_PATTERNS: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
+# Pronoun-based second-sentence employment patterns (only valid with an unambiguous son antecedent).
+_PRONOUN_WORK_RULES: list[tuple[re.Pattern[str], str]] = [
+    # Kannada: "ಅವನು ಅಮೆರಿಕಾದಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಾನೆ"
+    (
+        re.compile(r"(?:^|\s)ಅವನು\s+([^\s.,!?।]+?)ದಲ್ಲಿ\s+ಕೆಲಸ\s+ಮಾಡುತ್ತಾನೆ"),
+        "kn-IN",
+    ),
+    # Hindi: "वह अमेरिका में काम करता है"
+    (
+        re.compile(r"(?:^|\s)वह\s+([^\s.,!?।]+)\s+में\s+काम\s+करता\s+है"),
+        "hi-IN",
+    ),
+    # English: "He works in America"
+    (
+        re.compile(r"\bhe\s+works\s+in\s+([A-Za-z][A-Za-z\s'-]{1,40}?)(?:[.,!?]|$)", re.I),
+        "en-IN",
+    ),
+]
+
+# Competing male antecedents invalidate pronoun-to-son resolution.
+_COMPETING_MALE_RE = re.compile(
+    r"\b(husband|brother|father|uncle|friend|neighbour|neighbor)\b"
+    r"|(पति|भाई|पिता|चाचा|दोस्त)"
+    r"|(ಗಂಡ|ಅಣ್ಣ|ತಮ್ಮ|ತಂದೆ|ಸ್ನೇಹಿತ)",
+    re.I,
+)
+
+# Clear son-antecedent marker inside a sentence.
+_SON_MENTION_RE = re.compile(
+    r"\bmy\s+son\b|(मेरा\s+बेटा|मेरे\s+बेटे)|(ನನ್ನ\s+ಮಗ|ನನ್ನ\s+ಮಗನ)",
+    re.I,
+)
+
+
+def _split_sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"[.!?।]+", text) if s.strip()]
+
+
 def extract_memory_candidates(
     transcript: str,
     min_confidence: float = 0.75,
 ) -> list[ExtractedMemoryCandidate]:
-    """Extract validated, non-sensitive relationship-aware memory candidates."""
+    """Extract validated, non-sensitive relationship-aware memory candidates.
+
+    Supports unambiguous pronoun resolution across sentences (e.g.,
+    "ನನ್ನ ಮಗನ ಹೆಸರು ಅರವಿಂದ್. ಅವನು ಅಮೆರಿಕಾದಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಾನೆ.")
+    without guessing when the male antecedent is missing or ambiguous.
+    """
     text = transcript.strip()
     if not text:
         return []
@@ -329,5 +372,55 @@ def extract_memory_candidates(
             )
         except ValidationError:
             logger.warning("Skipped invalid extracted memory candidate (key=%s)", key)
+
+    # Pronoun-based multi-sentence resolution for son_work_location.
+    work_key_pair = ("son_and_family", "son_work_location")
+    if work_key_pair not in seen_keys:
+        sentences = _split_sentences(text)
+        son_antecedent_clear = False
+        for sentence in sentences:
+            has_competing_male = bool(_COMPETING_MALE_RE.search(sentence))
+            has_son_mention = bool(_SON_MENTION_RE.search(sentence))
+
+            if has_competing_male:
+                son_antecedent_clear = False
+                continue
+
+            if has_son_mention:
+                son_antecedent_clear = True
+
+            if not son_antecedent_clear:
+                continue
+
+            for p_pattern, _p_lang in _PRONOUN_WORK_RULES:
+                pm = p_pattern.search(sentence)
+                if not pm:
+                    continue
+                place = pm.group(1).strip()
+                if not place or contains_sensitive_content("son_work_location", place):
+                    continue
+                seen_keys.add(work_key_pair)
+                base_conf = 0.88
+                confidence = min(base_conf, 0.55) if is_uncertain else base_conf
+                needs_confirm = is_uncertain or confidence < min_confidence
+                try:
+                    candidates.append(
+                        ExtractedMemoryCandidate(
+                            category="son_and_family",
+                            key="son_work_location",
+                            value=place,
+                            confidence=confidence,
+                            evidence_text=sentence[:500],
+                            needs_confirmation=needs_confirm,
+                            prompt_text=(
+                                _build_confirmation_prompt("son_work_location", place, lang)
+                                if needs_confirm
+                                else None
+                            ),
+                        )
+                    )
+                except ValidationError:
+                    logger.warning("Skipped invalid pronoun-resolved work location candidate")
+                break
 
     return candidates

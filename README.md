@@ -8,7 +8,7 @@ Sakhie gives her a warm, familiar, multilingual voice experience in **Kannada**,
 
 > **Transparency Principle:** Sakhie is always clearly itself—a warm, respectful AI companion. It never impersonates the son, never fabricates his words, and never clones his voice.
 
-> **Repository Status:** The **backend API foundation, Sarvam AI voice pipeline, persistent conversation orchestration, Stage 4A relationship-aware memory & confirmation workflow, and Alembic migrations (`0001`–`0003`)** are implemented and tested (`54/54` pytest tests passing; live Kannada voice round-trip verified on Docker Compose with PostgreSQL). The **mother-facing Android app, secure son–mother pairing, genuine voice-message sharing, confirmation-gated calling, and family-side interface** are planned next.
+> **Repository Status:** The **backend API foundation, Sarvam AI voice pipeline, persistent conversation orchestration, Stage 4A/4A.1 relationship-aware memory & spoken confirmation workflow, safe dev user provisioning, and Alembic migrations (`0001`–`0004`)** are implemented and tested (`60/60` pytest tests passing with foreign keys enabled; live Kannada two-sentence extraction and cross-session recall verified on Docker Compose with PostgreSQL). The **mother-facing Android app, secure son–mother pairing, genuine voice-message sharing, confirmation-gated calling, and family-side interface** are planned next.
 
 ---
 
@@ -313,7 +313,7 @@ All tests use mocked Sarvam HTTP responses and isolated SQLite databases—no li
 ## Testing and Verification
 
 Verified against the current Stage 3 codebase:
-- **Automated suite (`pytest -v`):** **54 passed, 1 warning in 4.47s** (Stages 1–3 + Stage 4A relationship-aware extraction, pending confirmation, rejection, editing, expiration, consent opt-out, cross-user isolation, and no-invented-facts checks).
+- **Automated suite (`pytest -v`):** **60 passed, 1 warning in 5.32s** with SQLite `PRAGMA foreign_keys=ON` (includes Stage 4A.1 two-sentence pronoun extraction, KN/HI/EN spoken yes/no confirmation, unrelated yes/no safety, expiration, idempotency, and dev vs. production user provisioning).
 - **Alembic migrations (clean SQLite):** `upgrade head` → `downgrade 0001_stage1_foundation` → `upgrade head` all exited `0`.
 - **Docker Compose & PostgreSQL migration:** `sakhie-backend` rebuilt cleanly with Alembic; `alembic upgrade head` migrated `sakhie-db` from `0001_stage1_foundation` to `0002_stage3_orchestration_memory`; `GET /health` returned `"status": "ok"`, `"database": "connected"`.
 - **Live Sarvam Kannada round-trip:** Previously verified end-to-end on Docker Compose with `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi and English TTS defaults on `bulbul:v3` remain unverified against the live API.

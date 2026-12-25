@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.api.routes.voice import get_sarvam_http_client
 from app.core.config import Settings, get_settings
-from app.db.models import ConversationEvent
+from app.db.models import ConversationEvent, User
 from app.db.session import build_engine, build_session_factory, get_db, init_db
 from app.main import create_app
 from app.providers.sarvam_http import SarvamHttpClient
@@ -40,6 +40,8 @@ SAMPLE_B64 = base64.b64encode(SAMPLE_WAV).decode("ascii")
 
 
 def test_context_budget_keeps_newest_messages(db_session: Session) -> None:
+    db_session.add(User(id="ctx-user", name="ctx-user", role="elderly", preferred_language="en-IN"))
+    db_session.commit()
     session = create_session(db_session, "ctx-user", "en-IN", is_mock=True)
     for i in range(6):
         persist_conversation_turn(
@@ -163,6 +165,8 @@ def test_orchestrator_extracts_then_retrieves_memory_across_turns(
 
 
 def test_disabled_memory_skips_extraction(db_session: Session) -> None:
+    db_session.add(User(id="no-mem-user", name="no-mem-user", role="elderly", preferred_language="en-IN"))
+    db_session.commit()
     set_memory_preference(db_session, "no-mem-user", memory_enabled=False)
     orch = ConversationOrchestrator(Settings(sakhie_mock_mode=True))
     res = asyncio.run(

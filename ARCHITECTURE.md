@@ -1,6 +1,6 @@
 # Sakhie — System Architecture
 
-> **Status:** Backend Stages 1–3 and Stage 4A (relationship-aware memory categories, `pending_memories` confirmation workflow, and Alembic `0003_stage4a_confirmation` — see [MEMORY.md](MEMORY.md)) are **implemented and tested** (`54/54` pytest tests passing). The mother-facing Android application, confirmation-gated calling, and family-side interface remain **planned**.
+> **Status:** Backend Stages 1–3, 4A, and 4A.1 (safe dev user provisioning, `PRAGMA foreign_keys=ON` in SQLite, two-sentence pronoun extraction, spoken yes/no confirmation via `awaiting_pending_memory_id`, and Alembic `0004_stage4a1_awaiting_confirm` — see [MEMORY.md](MEMORY.md)) are **implemented and tested** (`60/60` pytest tests passing; live Kannada acceptance scenario verified on PostgreSQL + Sarvam AI). The mother-facing Android application, confirmation-gated calling, and family-side interface remain **planned**.
 
 This document describes the planned modular architecture of **Sakhie**, a voice-first Android companion for elderly users and their families. It uses the same terminology and safety boundaries defined in [README.md](README.md).
 
