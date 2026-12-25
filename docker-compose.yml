@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sakhie-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sakhie}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sakhie_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sakhie}
+    ports:
+      - "5432:5432"
+    volumes:
+      - sakhie_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sakhie} -d ${POSTGRES_DB:-sakhie}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sakhie-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sakhie}:${POSTGRES_PASSWORD:-sakhie_dev_password}@db:5432/${POSTGRES_DB:-sakhie}
+      SAKHIE_MOCK_MODE: ${SAKHIE_MOCK_MODE:-true}
+    ports:
+      - "8000:8000"
+
+volumes:
+  sakhie_pgdata:
