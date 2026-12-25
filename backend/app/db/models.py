@@ -233,3 +233,52 @@ class MemoryPreference(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="memory_preference")
+
+
+class PendingMemory(Base):
+    """Memory candidate awaiting explicit user confirmation before activation."""
+
+    __tablename__ = "pending_memories"
+    __table_args__ = (
+        Index("ix_pending_memories_user_status_expires", "user_id", "status", "expires_at"),
+        Index("ix_pending_memories_user_cat_key", "user_id", "category", "key"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    key: Mapped[str] = mapped_column(String(120), nullable=False)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    prompt_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.6)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
+    source_session_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("conversation_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    source_event_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("conversation_events.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    confirmed_memory_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("personal_memories.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )

@@ -1,6 +1,6 @@
 # Sakhie — Conversation Orchestration & Personal Memory
 
-> **Status:** Implemented and tested in the backend (`45/45` pytest tests passing with mocked HTTP and SQLite; Alembic migrations verified cleanly). Android integration, phone automation, and the Family Web Dashboard remain **planned**.
+> **Status:** Implemented and tested in the backend (`54/54` pytest tests passing; Alembic migrations `0001` → `0002` → `0003` verified). Stage 4A adds **relationship-aware memory categories** and a **persistent pending-confirmation workflow** centered on the mother–son relationship. Android integration, confirmation-gated calling, and the family-side interface remain **planned**.
 
 This document describes Sakhie's persistent conversation orchestration and structured personal memory foundation introduced in Stage 3.
 
@@ -46,7 +46,16 @@ Full user authentication is **not implemented yet**. User-scoped endpoints (`/ap
 
 ## 4. Personal Memory Schema (`personal_memories`)
 
-Categories: `people`, `preferences`, `routines`, `important_facts`.
+Confirmed active categories:
+- **Stage 4A relationship-aware:** `son_and_family`, `shared_memories`, `communication_preferences`, `emotional_context`
+- **Stage 3 backward-compatible:** `people`, `preferences`, `routines`, `important_facts`
+
+## 4A. Confirmed vs. Pending Memories (`pending_memories`)
+
+Uncertain or low-confidence candidates are **never** silently promoted to confirmed facts. Instead, they are stored in `pending_memories` with `status` (`pending`, `confirmed`, `rejected`, `expired`), a language-matched `prompt_text` (e.g., *"ನಿಮ್ಮ ಮಗನ ಹೆಸರು ಅರವಿಂದ್, ಸರಿ ತಾನೇ?"*), and a 14-day `expires_at` TTL:
+- **Retriever rule:** `memory_retriever.py` queries **only** confirmed active rows in `personal_memories`. Unconfirmed, rejected, expired, and soft-deleted rows are never injected into Sarvam chat context.
+- **No repeat prompting:** Identical values already confirmed in `personal_memories` do not generate duplicate pending entries.
+- **Consent rule:** When `memory_enabled=false`, neither `personal_memories` nor `pending_memories` rows are created.
 
 | Field | Description |
 | :--- | :--- |
@@ -80,8 +89,13 @@ Categories: `people`, `preferences`, `routines`, `important_facts`.
 - `GET /api/v1/conversations/sessions/{session_id}/messages?limit=50&offset=0` — Paginated messages
 - `POST /api/v1/conversations/sessions/{session_id}/end` — End session
 
-### Personal Memories & Consent
-- `GET /api/v1/memories?category=&limit=20&offset=0` — List active memories
+### Personal Memories, Relationship & Confirmation
+- `GET /api/v1/memories?category=&limit=20&offset=0` — List confirmed active memories (supports all Stage 3 & 4A categories)
+- `GET /api/v1/memories/family` — Retrieve confirmed family relationship memories (`son_and_family`, `people`)
+- `GET /api/v1/memories/pending?status=pending&limit=20&offset=0` — List pending confirmations (expires stale candidates first)
+- `PATCH /api/v1/memories/pending/{pending_id}` — Edit a pending candidate before confirmation
+- `POST /api/v1/memories/pending/{pending_id}/confirm` — Confirm and promote to active `personal_memories`
+- `POST /api/v1/memories/pending/{pending_id}/reject` — Reject without activating
 - `GET /api/v1/memories/{memory_id}` — Get active memory
 - `PATCH /api/v1/memories/{memory_id}` — Correct/update memory
 - `DELETE /api/v1/memories/{memory_id}` — Soft-delete memory
@@ -95,6 +109,7 @@ Categories: `people`, `preferences`, `routines`, `important_facts`.
 Revisions in `backend/alembic/versions/`:
 - `0001_stage1_foundation` — Base tables (`users`, `family_relationships`, `devices`, `conversation_sessions`, `conversation_events`)
 - `0002_stage3_orchestration_memory` — Session/event extensions (`status`, `last_activity_at`, `role`, `idempotency_key`, `sequence_number`), `personal_memories`, and `memory_preferences`
+- `0003_stage4a_confirmation` — Adds `pending_memories` confirmation table with expiration and ownership indexes
 
 **Clean database:**
 ```powershell

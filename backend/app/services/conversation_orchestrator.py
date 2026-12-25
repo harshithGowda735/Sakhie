@@ -16,7 +16,11 @@ from app.services.conversation_history import (
 )
 from app.services.memory_extractor import extract_memory_candidates
 from app.services.memory_retriever import retrieve_relevant_memories
-from app.services.memory_service import get_memory_preference, upsert_memory
+from app.services.memory_service import (
+    create_pending_memory,
+    get_memory_preference,
+    upsert_memory,
+)
 
 logger = get_logger("sakhie.conversation.orchestrator")
 
@@ -144,7 +148,20 @@ class ConversationOrchestrator:
                     )
                     for candidate in candidates:
                         if candidate.needs_confirmation:
-                            pending_count += 1
+                            pending = create_pending_memory(
+                                db=db,
+                                user_id=user_id,
+                                category=candidate.category,
+                                key=candidate.key,
+                                value=candidate.value,
+                                confidence=candidate.confidence,
+                                evidence_text=candidate.evidence_text,
+                                prompt_text=candidate.prompt_text,
+                                source_session_id=session.id,
+                                source_event_id=user_event.id,
+                            )
+                            if pending is not None:
+                                pending_count += 1
                             continue
                         upsert_memory(
                             db=db,

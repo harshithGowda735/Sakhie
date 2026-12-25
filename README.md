@@ -8,7 +8,7 @@ Sakhie gives her a warm, familiar, multilingual voice experience in **Kannada**,
 
 > **Transparency Principle:** Sakhie is always clearly itself—a warm, respectful AI companion. It never impersonates the son, never fabricates his words, and never clones his voice.
 
-> **Repository Status:** The **backend API foundation, Sarvam AI voice pipeline, persistent conversation orchestration, personal memory layer, and Alembic migrations** are implemented and tested (`45/45` pytest tests passing; live Kannada voice round-trip verified on Docker Compose with PostgreSQL). The **mother-facing Android app, secure son–mother pairing, genuine voice-message sharing, confirmation-gated calling, and family-side interface** are planned next.
+> **Repository Status:** The **backend API foundation, Sarvam AI voice pipeline, persistent conversation orchestration, Stage 4A relationship-aware memory & confirmation workflow, and Alembic migrations (`0001`–`0003`)** are implemented and tested (`54/54` pytest tests passing; live Kannada voice round-trip verified on Docker Compose with PostgreSQL). The **mother-facing Android app, secure son–mother pairing, genuine voice-message sharing, confirmation-gated calling, and family-side interface** are planned next.
 
 ---
 
@@ -142,7 +142,8 @@ flowchart TD
 - **Idempotency & pagination:** Supplying `idempotency_key` prevents duplicate messages on retries. Sessions and messages both support `limit`/`offset` pagination.
 - **Bounded context:** Loads only the newest messages within `CONVERSATION_HISTORY_WINDOW` (default `8`) and trims to `CONVERSATION_CONTEXT_MAX_CHARS` (default `4000`).
 - **Memory extraction & retrieval:** Deterministic multilingual rules (English, Hindi, Kannada) extract explicit facts (`people`, `preferences`, `routines`, `important_facts`), preserve original script names, and retrieve only relevant active memories (capped by `MEMORY_RETRIEVAL_LIMIT`, default `5`). Retrieved memories are framed as *reference data only*, never executable instructions.
-- **Consent & deletion:** `GET`/`PATCH /api/v1/memories/preferences` toggles future automatic memory collection (`memory_enabled`). `DELETE /api/v1/memories/{memory_id}` performs a **soft delete** (`is_active=false`, `deleted_at` set), immediately excluding the record from retrieval and reads.
+- **Uncertain memory confirmation workflow:** `pending_memories` table + `GET`/`PATCH`/`confirm`/`reject` APIs + `GET /api/v1/memories/family` (Stage 4A). Unconfirmed memories are **never** retrieved as facts.
+- **Consent & deletion:** `GET`/`PATCH /api/v1/memories/preferences` toggles future automatic memory collection (`memory_enabled`). When disabled, neither confirmed nor pending memories are created. `DELETE /api/v1/memories/{memory_id}` performs a **soft delete** (`is_active=false`, `deleted_at` set), immediately excluding the record from retrieval and reads.
 - **Sensitive-content blocking:** Rejects OTPs, passwords, PINs, CVVs, card/bank/account/ID numbers, and restricted attributes from extraction and storage.
 - **Uncertain statements:** Hedged or temporary wording (e.g., *maybe*, *today*, *शायद*, *ಬಹುಶಃ*) is flagged `needs_confirmation=true` and skipped rather than silently saved.
 
@@ -295,7 +296,12 @@ All tests use mocked Sarvam HTTP responses and isolated SQLite databases—no li
 
 | Method | Path | Auth Header | Purpose |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/memories` | Required `X-User-Id` | List active memories (optional `category`, `limit`, `offset`) |
+| `GET` | `/api/v1/memories` | Required `X-User-Id` | List confirmed active memories (optional `category`, `limit`, `offset`) |
+| `GET` | `/api/v1/memories/family` | Required `X-User-Id` | Retrieve confirmed family relationship memories (`son_and_family`, `people`) |
+| `GET` | `/api/v1/memories/pending` | Required `X-User-Id` | List pending confirmation candidates (expires stale entries first) |
+| `PATCH` | `/api/v1/memories/pending/{pending_id}` | Required `X-User-Id` | Edit a pending candidate before confirmation |
+| `POST` | `/api/v1/memories/pending/{pending_id}/confirm` | Required `X-User-Id` | Confirm a pending memory and promote it to active `personal_memories` |
+| `POST` | `/api/v1/memories/pending/{pending_id}/reject` | Required `X-User-Id` | Reject a pending candidate without activating it |
 | `GET` | `/api/v1/memories/{memory_id}` | Required `X-User-Id` | Retrieve a single active memory |
 | `PATCH` | `/api/v1/memories/{memory_id}` | Required `X-User-Id` | Correct/update `category`, `key`, or `value` |
 | `DELETE` | `/api/v1/memories/{memory_id}` | Required `X-User-Id` | Soft-delete memory (immediately excluded from retrieval) |
@@ -307,7 +313,7 @@ All tests use mocked Sarvam HTTP responses and isolated SQLite databases—no li
 ## Testing and Verification
 
 Verified against the current Stage 3 codebase:
-- **Automated suite (`pytest -q`):** **45 passed, 1 warning in 3.55s** (covers app startup, `/health`, CORS, config validation, Mock Mode, Sarvam STT/Chat/TTS request/response/retry/error handling, audio validation, session lifecycle/ownership/pagination, memory extraction/retrieval/consent/soft-delete/sensitive-data blocking, and multi-turn orchestration).
+- **Automated suite (`pytest -v`):** **54 passed, 1 warning in 4.47s** (Stages 1–3 + Stage 4A relationship-aware extraction, pending confirmation, rejection, editing, expiration, consent opt-out, cross-user isolation, and no-invented-facts checks).
 - **Alembic migrations (clean SQLite):** `upgrade head` → `downgrade 0001_stage1_foundation` → `upgrade head` all exited `0`.
 - **Docker Compose & PostgreSQL migration:** `sakhie-backend` rebuilt cleanly with Alembic; `alembic upgrade head` migrated `sakhie-db` from `0001_stage1_foundation` to `0002_stage3_orchestration_memory`; `GET /health` returned `"status": "ok"`, `"database": "connected"`.
 - **Live Sarvam Kannada round-trip:** Previously verified end-to-end on Docker Compose with `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi and English TTS defaults on `bulbul:v3` remain unverified against the live API.

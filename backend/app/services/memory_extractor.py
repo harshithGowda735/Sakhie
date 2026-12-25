@@ -1,4 +1,4 @@
-"""Safe, deterministic multilingual memory extraction with schema validation."""
+"""Safe, deterministic multilingual relationship-aware memory extraction."""
 
 import re
 
@@ -10,7 +10,7 @@ from app.services.memory_service import contains_sensitive_content
 
 logger = get_logger("sakhie.memory.extractor")
 
-# Uncertainty / temporary phrasing disqualifies automatic long-term storage.
+# Uncertainty / temporary phrasing routes candidates into the pending confirmation queue.
 _UNCERTAIN_OR_TEMP_RE = re.compile(
     r"\b(maybe|perhaps|might|sometimes|today|tonight|tomorrow|right now|just now|temporarily)\b"
     r"|(शायद|आज|कल|अभी|कभी-कभी)"
@@ -18,60 +18,200 @@ _UNCERTAIN_OR_TEMP_RE = re.compile(
     re.I,
 )
 
-# Patterns return (category, key, captured_value_group_index, confidence).
-_EXTRACTION_RULES: list[tuple[re.Pattern[str], str, str, float]] = [
-    # English: people
+
+def _detect_language_hint(text: str) -> str:
+    if re.search(r"[\u0C80-\u0CFF]", text):
+        return "kn-IN"
+    if re.search(r"[\u0900-\u097F]", text):
+        return "hi-IN"
+    return "en-IN"
+
+
+def _build_confirmation_prompt(key: str, value: str, lang: str) -> str:
+    if key == "son_name":
+        if lang == "kn-IN":
+            return f"ನಿಮ್ಮ ಮಗನ ಹೆಸರು {value}, ಸರಿ ತಾನೇ?"
+        if lang == "hi-IN":
+            return f"क्या आपके बेटे का नाम {value} है?"
+        return f"Is your son's name {value}?"
+    if key == "son_work_location":
+        if lang == "kn-IN":
+            return f"ನಿಮ್ಮ ಮಗ {value} ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಾನೆ, ಸರಿ ತಾನೇ?"
+        if lang == "hi-IN":
+            return f"क्या आपका बेटा {value} में काम करता है?"
+        return f"Does your son work in {value}?"
+    label = key.replace("_", " ")
+    if lang == "kn-IN":
+        return f"ನಾನು ಇದನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳಲಾ: {label} — {value}?"
+    if lang == "hi-IN":
+        return f"क्या मैं यह याद रखूँ: {label} — {value}?"
+    return f"Should I remember this: {label} is {value}?"
+
+
+# Rules: (regex, category, key, base_confidence, always_confirm)
+_EXTRACTION_RULES: list[tuple[re.Pattern[str], str, str, float, bool]] = [
+    # --- A. Son and family identity (Kannada, Hindi, English) ---
+    # Kannada: "ನನ್ನ ಮಗ ಅರವಿಂದ್ ಅಮೆರಿಕಾದಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಾನೆ."
+    (
+        re.compile(r"ನನ್ನ\s+ಮಗ\s+([^\s.,!?।]+)\s+([^\s.,!?।]+?)ದಲ್ಲಿ\s+ಕೆಲಸ\s+ಮಾಡುತ್ತಾನೆ"),
+        "son_and_family",
+        "son_name",
+        0.92,
+        False,
+    ),
+    (
+        re.compile(r"ನನ್ನ\s+ಮಗ\s+[^\s.,!?।]+\s+([^\s.,!?।]+?)ದಲ್ಲಿ\s+ಕೆಲಸ\s+ಮಾಡುತ್ತಾನೆ"),
+        "son_and_family",
+        "son_work_location",
+        0.88,
+        False,
+    ),
+    (
+        re.compile(r"ನನ್ನ\s+ಮಗನ\s+ಹೆಸರು\s+([^\s.,!?।]+(?:\s+[^\s.,!?।]+)?)(?:[.,!?]|$)"),
+        "son_and_family",
+        "son_name",
+        0.95,
+        False,
+    ),
+    (
+        re.compile(r"ನನ್ನ\s+ಮಗಳ\s+ಹೆಸರು\s+([^\s.,!?।]+(?:\s+[^\s.,!?।]+)?)(?:[.,!?]|$)"),
+        "people",
+        "daughter_name",
+        0.95,
+        False,
+    ),
+    # Hindi: "मेरा बेटा अरविंद अमेरिका में काम करता है।"
+    (
+        re.compile(r"मेरा\s+बेटा\s+([^\s.,!?।]+)\s+([^\s.,!?।]+)\s+में\s+काम\s+करता\s+है"),
+        "son_and_family",
+        "son_name",
+        0.92,
+        False,
+    ),
+    (
+        re.compile(r"मेरा\s+बेटा\s+[^\s.,!?।]+\s+([^\s.,!?।]+)\s+में\s+काम\s+करता\s+है"),
+        "son_and_family",
+        "son_work_location",
+        0.88,
+        False,
+    ),
+    (
+        re.compile(r"मेरे\s+बेटे\s+का\s+नाम\s+([^\s.,!?।]+(?:\s+[^\s.,!?।]+)?)\s+है"),
+        "son_and_family",
+        "son_name",
+        0.95,
+        False,
+    ),
+    (
+        re.compile(r"मेरी\s+बेटी\s+का\s+नाम\s+([^\s.,!?।]+(?:\s+[^\s.,!?।]+)?)\s+है"),
+        "people",
+        "daughter_name",
+        0.95,
+        False,
+    ),
+    # English: son & family
+    (
+        re.compile(r"\bmy\s+son\s+([A-Za-z][A-Za-z'-]{1,30})\s+works\s+in\s+([A-Za-z][A-Za-z\s'-]{1,40}?)(?:[.,!?]|$)", re.I),
+        "son_and_family",
+        "son_name",
+        0.92,
+        False,
+    ),
+    (
+        re.compile(r"\bmy\s+son(?:\s+[A-Za-z][A-Za-z'-]{1,30})?\s+works\s+in\s+([A-Za-z][A-Za-z\s'-]{1,40}?)(?:[.,!?]|$)", re.I),
+        "son_and_family",
+        "son_work_location",
+        0.88,
+        False,
+    ),
+    (
+        re.compile(r"\bmy\s+son(?:'s|s)?\s+name\s+is\s+([A-Za-z][A-Za-z\s'-]{0,40}?)(?:[.,!?]|$)", re.I),
+        "son_and_family",
+        "son_name",
+        0.95,
+        False,
+    ),
+    (
+        re.compile(r"\bi\s+call\s+(?:my\s+son|him)\s+([A-Za-z][A-Za-z\s'-]{1,30}?)(?:[.,!?]|$)", re.I),
+        "son_and_family",
+        "son_preferred_address",
+        0.9,
+        False,
+    ),
     (
         re.compile(r"\bmy\s+daughter(?:'s|s)?\s+name\s+is\s+([A-Za-z][A-Za-z\s'-]{0,40}?)(?:[.,!?]|$)", re.I),
         "people",
         "daughter_name",
         0.95,
-    ),
-    (
-        re.compile(r"\bmy\s+son(?:'s|s)?\s+name\s+is\s+([A-Za-z][A-Za-z\s'-]{0,40}?)(?:[.,!?]|$)", re.I),
-        "people",
-        "son_name",
-        0.95,
+        False,
     ),
     (
         re.compile(r"\bmy\s+husband(?:'s|s)?\s+name\s+is\s+([A-Za-z][A-Za-z\s'-]{0,40}?)(?:[.,!?]|$)", re.I),
         "people",
         "husband_name",
         0.95,
+        False,
     ),
     (
         re.compile(r"\bmy\s+wife(?:'s|s)?\s+name\s+is\s+([A-Za-z][A-Za-z\s'-]{0,40}?)(?:[.,!?]|$)", re.I),
         "people",
         "wife_name",
         0.95,
+        False,
     ),
-    # Hindi: people (preserving original script name without translating)
+    # --- B. Shared memories ---
     (
-        re.compile(r"मेरी\s+बेटी\s+का\s+नाम\s+([^\s.,!?।]+(?:\s+[^\s.,!?।]+)?)\s+है"),
-        "people",
-        "daughter_name",
-        0.95,
-    ),
-    (
-        re.compile(r"मेरे\s+बेटे\s+का\s+नाम\s+([^\s.,!?।]+(?:\s+[^\s.,!?।]+)?)\s+है"),
-        "people",
-        "son_name",
-        0.95,
-    ),
-    # Kannada: people (preserving original script name without translating)
-    (
-        re.compile(r"ನನ್ನ\s+ಮಗಳ\s+ಹೆಸರು\s+([^\s.,!?।]+(?:\s+[^\s.,!?।]+)?)(?:[.,!?]|$)"),
-        "people",
-        "daughter_name",
-        0.95,
+        re.compile(r"ನಾನು\s+ಮತ್ತು\s+ನನ್ನ\s+ಮಗ\s+([^\s.,!?।]+?)ಗೆ\s+ಪ್ರವಾಸಕ್ಕೆ\s+ಹೋಗಿದ್ದೆವು"),
+        "shared_memories",
+        "family_trip",
+        0.9,
+        False,
     ),
     (
-        re.compile(r"ನನ್ನ\s+ಮಗನ\s+ಹೆಸರು\s+([^\s.,!?।]+(?:\s+[^\s.,!?।]+)?)(?:[.,!?]|$)"),
-        "people",
-        "son_name",
-        0.95,
+        re.compile(r"\b(?:my\s+son\s+and\s+i|we)\s+(?:went|traveled|travelled)\s+to\s+([A-Za-z][A-Za-z\s'-]{1,50}?)(?:[.,!?]|$)", re.I),
+        "shared_memories",
+        "family_trip",
+        0.9,
+        False,
     ),
-    # English: routines
+    (
+        re.compile(r"\bwe\s+(?:always\s+)?celebrate\s+([A-Za-z][A-Za-z\s'-]{1,50}?)\s+together(?:[.,!?]|$)", re.I),
+        "shared_memories",
+        "family_celebration",
+        0.88,
+        False,
+    ),
+    # --- C. Communication preferences ---
+    (
+        re.compile(r"\bi\s+prefer\s+calling\s+in\s+the\s+(morning|afternoon|evening|night)(?:[.,!?]|$)", re.I),
+        "communication_preferences",
+        "preferred_call_time",
+        0.9,
+        False,
+    ),
+    (
+        re.compile(r"\bi\s+(?:like|love|prefer)\s+hearing\s+(?:his\s+|my\s+son'?s?\s+)?(voice\s+messages?)(?:[.,!?]|$)", re.I),
+        "communication_preferences",
+        "prefers_voice_messages",
+        0.9,
+        False,
+    ),
+    # --- D. Emotional context ---
+    (
+        re.compile(r"\bi\s+(?:love|enjoy)\s+talking\s+about\s+([A-Za-z][A-Za-z\s'-]{2,60}?)(?:[.,!?]|$)", re.I),
+        "emotional_context",
+        "comforting_topic",
+        0.85,
+        False,
+    ),
+    (
+        re.compile(r"\bi\s+miss\s+(?:him|my\s+son)\s+(?:most\s+)?during\s+([A-Za-z][A-Za-z\s'-]{2,50}?)(?:[.,!?]|$)", re.I),
+        "emotional_context",
+        "missing_occasion",
+        0.85,
+        False,
+    ),
+    # --- Existing Stage 3 routines & preferences ---
     (
         re.compile(
             r"\bi\s+usually\s+listen\s+to\s+([A-Za-z\s]{3,50}?)\s+in\s+the\s+morning(?:[.,!?]|$)",
@@ -80,6 +220,7 @@ _EXTRACTION_RULES: list[tuple[re.Pattern[str], str, str, float]] = [
         "routines",
         "morning_music_preference",
         0.88,
+        False,
     ),
     (
         re.compile(
@@ -89,6 +230,7 @@ _EXTRACTION_RULES: list[tuple[re.Pattern[str], str, str, float]] = [
         "routines",
         "evening_music_preference",
         0.88,
+        False,
     ),
     (
         re.compile(
@@ -98,6 +240,7 @@ _EXTRACTION_RULES: list[tuple[re.Pattern[str], str, str, float]] = [
         "preferences",
         "favourite_bhajan",
         0.9,
+        False,
     ),
 ]
 
@@ -114,16 +257,12 @@ def extract_memory_candidates(
     transcript: str,
     min_confidence: float = 0.75,
 ) -> list[ExtractedMemoryCandidate]:
-    """Extract validated, non-sensitive long-term memory candidates from a transcript.
-
-    - Never stores uncertain or temporary statements automatically.
-    - Never stores passwords, OTPs, bank details, or sensitive attributes.
-    - Marks low-confidence candidates as `needs_confirmation=True`.
-    """
+    """Extract validated, non-sensitive relationship-aware memory candidates."""
     text = transcript.strip()
     if not text:
         return []
 
+    lang = _detect_language_hint(text)
     is_uncertain = bool(_UNCERTAIN_OR_TEMP_RE.search(text))
     candidates: list[ExtractedMemoryCandidate] = []
     seen_keys: set[tuple[str, str]] = set()
@@ -134,6 +273,7 @@ def extract_memory_candidates(
             if key_pair not in seen_keys:
                 seen_keys.add(key_pair)
                 confidence = 0.6 if is_uncertain else 0.92
+                needs_confirm = is_uncertain or confidence < min_confidence
                 try:
                     candidates.append(
                         ExtractedMemoryCandidate(
@@ -142,13 +282,18 @@ def extract_memory_candidates(
                             value=lang_code,
                             confidence=confidence,
                             evidence_text=text[:500],
-                            needs_confirmation=is_uncertain or confidence < min_confidence,
+                            needs_confirmation=needs_confirm,
+                            prompt_text=(
+                                _build_confirmation_prompt("preferred_language", lang_code, lang)
+                                if needs_confirm
+                                else None
+                            ),
                         )
                     )
                 except ValidationError:
                     logger.warning("Skipped invalid extracted language preference candidate")
 
-    for pattern, category, key, base_confidence in _EXTRACTION_RULES:
+    for pattern, category, key, base_confidence, always_confirm in _EXTRACTION_RULES:
         match = pattern.search(text)
         if not match:
             continue
@@ -165,6 +310,7 @@ def extract_memory_candidates(
         seen_keys.add(key_pair)
 
         confidence = min(base_confidence, 0.55) if is_uncertain else base_confidence
+        needs_confirm = always_confirm or is_uncertain or confidence < min_confidence
         try:
             candidates.append(
                 ExtractedMemoryCandidate(
@@ -173,7 +319,12 @@ def extract_memory_candidates(
                     value=raw_value,
                     confidence=confidence,
                     evidence_text=text[:500],
-                    needs_confirmation=is_uncertain or confidence < min_confidence,
+                    needs_confirmation=needs_confirm,
+                    prompt_text=(
+                        _build_confirmation_prompt(key, raw_value, lang)
+                        if needs_confirm
+                        else None
+                    ),
                 )
             )
         except ValidationError:

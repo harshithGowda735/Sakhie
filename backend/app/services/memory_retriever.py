@@ -1,4 +1,4 @@
-"""Relevance-based personal memory retrieval using structured SQL filtering."""
+"""Relevance-based relationship memory retrieval (confirmed active memories only)."""
 
 import re
 from datetime import datetime, timezone
@@ -8,27 +8,45 @@ from sqlalchemy.orm import Session
 
 from app.db.models import PersonalMemory
 
-# Keyword hints linking natural references (EN/HI/KN) to memory keys/categories.
 _QUERY_KEYWORD_HINTS: list[tuple[re.Pattern[str], set[str], set[str]]] = [
     (
+        re.compile(r"\b(son|beta|boy)\b|बेटा|बेटे|ಮಗ|ಮಗನ|ಅವನು", re.I),
+        {"son_and_family", "people"},
+        {"son_name", "son_work_location", "son_preferred_address"},
+    ),
+    (
+        re.compile(r"\b(work|job|office|live|city|country)\b|काम|रहता|ಕೆಲಸ|ಎಲ್ಲಿ", re.I),
+        {"son_and_family"},
+        {"son_work_location"},
+    ),
+    (
         re.compile(r"\b(daughter|beti)\b|बेटी|ಮಗಳು|ಮಗಳ", re.I),
-        {"people"},
+        {"people", "son_and_family"},
         {"daughter_name"},
     ),
     (
-        re.compile(r"\b(son|beta)\b|बेटा|बेटे|ಮಗ|ಮಗನ", re.I),
-        {"people"},
-        {"son_name"},
-    ),
-    (
         re.compile(r"\b(husband|wife|spouse)\b|पति|पत्नी|ಗಂಡ|ಹೆಂಡತಿ", re.I),
-        {"people"},
+        {"people", "son_and_family"},
         {"husband_name", "wife_name"},
     ),
     (
-        re.compile(r"\b(call|phone|ring)\b|फोन|कॉल|ಫೋನ್|ಕರೆ", re.I),
-        {"people"},
-        set(),
+        re.compile(
+            r"\b(trip|travel|went|visit|celebrat|festival|tradition|story|remember)\b"
+            r"|यात्रा|त्योहार|कहानी|ಪ್ರವಾಸ|ಹೋಗಿದ್ದೆವು|ಹಬ್ಬ|ಕಥೆ|ನೆನಪು",
+            re.I,
+        ),
+        {"shared_memories"},
+        {"family_trip", "family_celebration"},
+    ),
+    (
+        re.compile(r"\b(call|phone|ring|voice\s+message)\b|फोन|कॉल|ಫೋನ್|ಕರೆ", re.I),
+        {"communication_preferences", "son_and_family", "people"},
+        {"preferred_call_time", "prefers_voice_messages", "son_name"},
+    ),
+    (
+        re.compile(r"\b(miss|comfort|enjoy|childhood)\b|याद|बचपन|ನೆನಪು|ಬಾಲ್ಯ|ಇಷ್ಟ", re.I),
+        {"emotional_context", "shared_memories"},
+        {"comforting_topic", "missing_occasion"},
     ),
     (
         re.compile(r"\b(bhajan|song|music|listen|play|morning|evening)\b|भजन|गाना|ಸುಪ್ರಭಾತ|ಭಜನೆ|ಹಾಡು", re.I),
@@ -37,7 +55,7 @@ _QUERY_KEYWORD_HINTS: list[tuple[re.Pattern[str], set[str], set[str]]] = [
     ),
     (
         re.compile(r"\b(talk|speak|language|hindi|kannada|english)\b|बात|भाषा|ಮಾತನಾಡು|ಭಾಷೆ", re.I),
-        {"preferences"},
+        {"preferences", "communication_preferences"},
         {"preferred_language"},
     ),
 ]
@@ -52,11 +70,9 @@ def _score_memory(memory: PersonalMemory, query: str, query_tokens: set[str]) ->
     key_tokens = {tok for tok in memory.key.lower().split("_") if len(tok) > 1}
     val_tokens = {tok for tok in re.findall(r"[^\s.,!?।]+", memory.value.lower()) if len(tok) > 1}
 
-    # Direct token overlap
     score += 3 * len(query_tokens & key_tokens)
     score += 2 * len(query_tokens & val_tokens)
 
-    # Multilingual hint rules
     for pattern, categories, keys in _QUERY_KEYWORD_HINTS:
         if pattern.search(query):
             if memory.key in keys:
@@ -73,7 +89,10 @@ def retrieve_relevant_memories(
     query: str,
     limit: int = 5,
 ) -> list[PersonalMemory]:
-    """Return only active memories relevant to the current utterance (never all memories)."""
+    """Return ONLY confirmed active memories relevant to the current utterance.
+
+    Pending, rejected, expired, and soft-deleted memories are never returned.
+    """
     if not user_id or not query.strip():
         return []
 
