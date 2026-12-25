@@ -18,6 +18,7 @@ class TTSResult:
     request_id: str | None
     model: str
     speaker: str
+    sample_rate: int
     audio_format: str = "wav"
 
 
@@ -100,5 +101,6 @@ class SarvamTTSProvider:
             request_id=req_id,
             model=self._settings.sarvam_tts_model,
             speaker=selected_speaker,
+            sample_rate=self._settings.sarvam_tts_sample_rate,
             audio_format="wav",
         )

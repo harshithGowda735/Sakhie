@@ -1,8 +1,8 @@
 # Sakhie — Sarvam AI Integration
 
 > **Status:**
-> - **Implemented & Tested (Mocked HTTP):** Backend provider layer (`SarvamHttpClient`, `SarvamSTTProvider`, `SarvamChatProvider`, `SarvamTTSProvider`), audio validation, and `POST /api/v1/voice/audio-turn` pipeline (`33/33` pytest tests passing with `httpx.MockTransport`).
-> - **Live API Verification:** Not yet executed (no `SARVAM_API_KEY` configured in this environment).
+> - **Implemented & Tested (Mocked HTTP):** Backend provider layer (`SarvamHttpClient`, `SarvamSTTProvider`, `SarvamChatProvider`, `SarvamTTSProvider`), audio validation, and `POST /api/v1/voice/audio-turn` pipeline (`pytest` passing with `httpx.MockTransport`).
+> - **Live API Verified:** End-to-end Kannada (`kn-IN`) round-trip verified via Docker Compose using `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi (`hi-IN`) STT/Chat was previously live-verified with `bulbul:v4-flash`, while Hindi and English TTS defaults on `bulbul:v3` (`ritu`, `priya`) are **not yet live-verified**.
 > - **Still Planned:** Streaming STT/TTS evaluation, Android audio capture/playback integration, phone action execution, and caregiver dashboard surfacing.
 
 This document describes **Sakhie**'s integration with **Sarvam AI** (`https://api.sarvam.ai`) for multilingual Speech-to-Text (STT), conversation intelligence, and Text-to-Speech (TTS) across **Hindi (`hi-IN`)**, **Kannada (`kn-IN`)**, and **English (`en-IN`)**.
@@ -16,7 +16,7 @@ All Sarvam API calls live server-side in `backend/app/providers/` behind a share
 - **`backend/app/providers/sarvam_http.py`:** Shared `httpx.AsyncClient` wrapper managing the `api-subscription-key` header, connect/request timeouts, bounded retries with exponential backoff on transient failures (`429`, `500`, `502`, `503`, `504`, network/timeout errors), and error mapping to `AppError`. Non-retryable client errors (`400`, `401`, `403`, `404`, `422`) are never retried.
 - **`backend/app/providers/sarvam_stt.py`:** `SarvamSTTProvider` (`POST /speech-to-text`, `saaras:v4`).
 - **`backend/app/providers/sarvam_chat.py`:** `SarvamChatProvider` (`POST /v2/chat/completions`, `sarvam-105b-conversations`).
-- **`backend/app/providers/sarvam_tts.py`:** `SarvamTTSProvider` (`POST /text-to-speech`, `bulbul:v4-flash`).
+- **`backend/app/providers/sarvam_tts.py`:** `SarvamTTSProvider` (`POST /text-to-speech`, default `bulbul:v3`).
 
 ---
 
@@ -39,13 +39,14 @@ All Sarvam API calls live server-side in `backend/app/providers/` behind a share
 - **Format:** OpenAI-compatible `messages` array with `x-session-affinity: <session_id>` header for multi-turn continuity.
 - **Behaviour:** System instructions enforce that Sakhie identifies itself as Sakhie (never impersonating family members), speaks concisely and respectfully in the user's language, asks clarifying questions when ambiguous, avoids claiming unexecuted phone actions, and never recommends changing, skipping, or doubling medication.
 
-### 2.3 Text-to-Speech (`bulbul:v4-flash`)
+### 2.3 Text-to-Speech (`bulbul:v3`)
 - **Endpoint:** `POST https://api.sarvam.ai/text-to-speech`
-- **Model:** `bulbul:v4-flash` (configurable via `SARVAM_TTS_MODEL`)
-- **Speaker IDs:** Always specified explicitly via environment variables (verified against `docs.sarvam.ai`):
-  - `SARVAM_TTS_SPEAKER_HI=aparna_hi_customer`
-  - `SARVAM_TTS_SPEAKER_KN=shubh_enhi_ads` *(official v4-flash default; any supported `language_code` works with any v4 persona ID and can be overridden with a `_kn_` persona ID from the Sarvam catalog)*
-  - `SARVAM_TTS_SPEAKER_EN=simran_en_customer`
+- **Model:** `bulbul:v3` (configurable via `SARVAM_TTS_MODEL`)
+- **Sample Rate:** `24000` Hz (configurable via `SARVAM_TTS_SAMPLE_RATE`)
+- **Speaker IDs:** Always specified explicitly and independently configurable via environment variables (verified against `docs.sarvam.ai` for `bulbul:v3`):
+  - `SARVAM_TTS_SPEAKER_KN=rupali` — **Live-verified** with `bulbul:v3` at `24000 Hz`.
+  - `SARVAM_TTS_SPEAKER_HI=ritu` — Valid `bulbul:v3` default; **not yet live-verified** with `bulbul:v3`.
+  - `SARVAM_TTS_SPEAKER_EN=priya` — Valid `bulbul:v3` default; **not yet live-verified** with `bulbul:v3`.
 - **Character Limit:** Enforces the documented 2,500-character REST limit (`SARVAM_MAX_TTS_CHARS`) before calling Sarvam.
 - **Audio Response Format:** Returns base64-encoded WAV inside JSON (`audio_base64`, `audio_format: "wav"`).
   - *Trade-off:* Base64-in-JSON keeps the response self-contained with transcript, metadata, and audio in one HTTP round-trip, at the cost of ~33% payload overhead and waiting for full synthesis (no streaming playback yet).
@@ -72,11 +73,11 @@ SARVAM_BASE_URL=https://api.sarvam.ai
 SARVAM_STT_MODEL=saaras:v4
 SARVAM_STT_MODE=transcribe
 SARVAM_CHAT_MODEL=sarvam-105b-conversations
-SARVAM_TTS_MODEL=bulbul:v4-flash
-SARVAM_TTS_SPEAKER_HI=aparna_hi_customer
-SARVAM_TTS_SPEAKER_KN=shubh_enhi_ads
-SARVAM_TTS_SPEAKER_EN=simran_en_customer
-SARVAM_TTS_SAMPLE_RATE=22050
+SARVAM_TTS_MODEL=bulbul:v3
+SARVAM_TTS_SPEAKER_HI=ritu
+SARVAM_TTS_SPEAKER_KN=rupali
+SARVAM_TTS_SPEAKER_EN=priya
+SARVAM_TTS_SAMPLE_RATE=24000
 SARVAM_CONNECT_TIMEOUT_SECONDS=5.0
 SARVAM_TIMEOUT_SECONDS=15.0
 SARVAM_MAX_RETRIES=2

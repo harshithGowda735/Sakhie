@@ -128,7 +128,8 @@ def test_complete_live_audio_pipeline_and_context_persistence(tmp_path: Path) ->
         assert d1["audio_format"] == "wav"
         assert d1["providers"]["stt"]["model"] == "saaras:v4"
         assert d1["providers"]["chat"]["model"] == "sarvam-105b-conversations"
-        assert d1["providers"]["tts"]["model"] == "bulbul:v4-flash"
+        assert d1["providers"]["tts"]["model"] == "bulbul:v3"
+        assert d1["providers"]["tts"]["speaker"] == "rupali"
         assert d1["request_id"]
         session_id = d1["session_id"]
 

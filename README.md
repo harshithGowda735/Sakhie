@@ -6,7 +6,7 @@
 
 **Sakhie** is a multilingual, voice-first AI phone companion designed to help elderly parents independently operate their Android smartphones through natural conversations in **Hindi**, **Kannada**, and **English**. Instead of forcing older adults to navigate small touch targets, nested menus, or English-only interfaces, Sakhie listens to natural speech, understands intent in context, validates safety and permissions, executes supported Android actions, remembers personal context, and keeps designated family members informed.
 
-> **Repository Status:** Stage 1 (Backend Foundation & Mock Mode) and Stage 2 (Sarvam AI STT, Conversation & TTS backend pipeline) are **implemented and unit-tested** (`33/33` pytest tests passing with mocked HTTP). Live Sarvam API verification requires setting `SARVAM_API_KEY`. The Android application, agent workflows, action execution, and Family Web Dashboard remain **planned**.
+> **Repository Status:** Stage 1 (Backend Foundation & Mock Mode) and Stage 2 (Sarvam AI STT, Conversation & TTS backend pipeline) are **implemented and tested**. End-to-end Kannada (`kn-IN`) voice round-trips are **live-verified** on Docker Compose using `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi and English `bulbul:v3` TTS defaults remain configurable and not yet live-verified. The Android application, agent workflows, action execution, and Family Web Dashboard remain **planned**.
 
 ![Status](https://img.shields.io/badge/status-Stage%202%20backend%20implemented-blue)
 ![Languages](https://img.shields.io/badge/languages-Hindi%20%7C%20Kannada%20%7C%20English-teal)
@@ -42,7 +42,7 @@ Everyday smartphone tasks—calling a relative, playing devotional music, bookin
 
 ## Powered by Sarvam AI — Multilingual Voice Intelligence
 
-> **Integration Status:** **Implemented & unit-tested (mocked HTTP)** in `backend/app/providers/` and `POST /api/v1/voice/audio-turn`. Live Sarvam API round-trip testing requires configuring `SARVAM_API_KEY` with `SAKHIE_MOCK_MODE=false`. See [SARVAM.md](SARVAM.md) for full details.
+> **Integration Status:** **Implemented & tested** in `backend/app/providers/` and `POST /api/v1/voice/audio-turn`. Kannada (`kn-IN`) is **live-verified** with `bulbul:v3` (`rupali`, `24000 Hz`); Hindi (`ritu`) and English (`priya`) `bulbul:v3` TTS defaults are independently configurable and not yet live-verified. See [SARVAM.md](SARVAM.md) for full details.
 
 Sarvam AI is the planned multilingual voice and language intelligence backbone of Sakhie, enabling elderly users to converse naturally in **Hindi (`hi-IN`)**, **Kannada (`kn-IN`)**, and **Indian English (`en-IN`)** without adapting how they speak.
 
@@ -59,8 +59,8 @@ Sarvam AI is the planned multilingual voice and language intelligence backbone o
 - **Clear Separation of Responsibilities:** Sarvam models handle multilingual speech recognition, conversational understanding, and response generation; **Sakhie's Orchestrator and Safety Layer** deterministically enforces Android permissions, confirmation gates, medication non-modification rules, and scam/symptom escalation. Sarvam never directly executes device actions or bypasses safety policies.
 
 ### C. Speech Generation Layer
-- **Role:** Converts approved Sakhie responses and confirmation prompts into natural spoken audio via Sarvam AI's Text-to-Speech endpoint (`POST https://api.sarvam.ai/text-to-speech`, Bulbul model family: `bulbul:v4-flash` / `bulbul:v3`).
-- **Language & Voice Selection:** Matches the spoken response language (`hi-IN`, `kn-IN`, or `en-IN`) to the user's detected or preferred language, returning base64-encoded WAV audio for clear playback on the Android device.
+- **Role:** Converts approved Sakhie responses and confirmation prompts into natural spoken audio via Sarvam AI's Text-to-Speech endpoint (`POST https://api.sarvam.ai/text-to-speech`, default model `bulbul:v3`, `24000 Hz`).
+- **Language & Voice Selection:** Matches the spoken response language (`hi-IN`, `kn-IN`, or `en-IN`) to the user's detected or preferred language, returning base64-encoded WAV audio for clear playback on the Android device. Kannada (`rupali`) is live-verified with `bulbul:v3` at `24000 Hz`; Hindi (`ritu`) and English (`priya`) defaults are independently configurable and not yet live-verified.
 - **Why Spoken Feedback Matters:** For elderly users who struggle with small text or reading on screens, clear spoken responses and spoken confirmation prompts eliminate visual guesswork.
 
 ### D. End-to-End Multilingual Interaction
@@ -95,7 +95,7 @@ flowchart LR
 | :--- | :--- |
 | **Audio Input / Output** | Android captures short conversational turns; backend returns base64 WAV audio from Sarvam TTS for playback. |
 | **Backend Integration Boundaries** | All Sarvam API calls sit behind a `SpeechProvider` / `LLMProvider` adapter in the AI Backend; Android never calls Sarvam directly. |
-| **Model & Language Configuration** | Configured via environment variables (`SARVAM_STT_MODEL=saaras:v4`, `SARVAM_TTS_MODEL=bulbul:v4-flash`, `hi-IN`/`kn-IN`/`en-IN`). |
+| **Model & Language Configuration** | Configured via environment variables (`SARVAM_STT_MODEL=saaras:v4`, `SARVAM_TTS_MODEL=bulbul:v3`, `SARVAM_TTS_SPEAKER_KN=rupali`, `SARVAM_TTS_SAMPLE_RATE=24000`). |
 | **Structured Intent Representation** | Typed JSON-serializable `ActionProposal` and `SafetyVerdict` contracts mediated by the Orchestrator. |
 | **Conversation Context Management** | Ephemeral multi-turn session state for disambiguation and confirmation tracking, paired with durable Personal Memory. |
 | **Latency & Timeout Handling** | Strict per-request HTTP timeouts so the user is never left waiting on a silent screen. |
@@ -270,7 +270,7 @@ Sakhie is designed to be evaluated across five dimensions:
 | :--- | :--- | :--- |
 | **Documentation & Specification** | Architecture, pipelines, agent boundaries, Sarvam plan, build plan, contributing guide | **Completed** |
 | **Stage 1 — Foundation** | Backend FastAPI skeleton, SQLAlchemy models, Docker Compose, `.env.example`, Mock Mode | **Completed** |
-| **Stage 2 — Voice Foundation** | Sarvam STT (`saaras:v4`), Chat (`sarvam-105b-conversations`), TTS (`bulbul:v4-flash`), `/api/v1/voice/audio-turn` | **Implemented (Mocked Tests Passing; Live Key Pending)** |
+| **Stage 2 — Voice Foundation** | Sarvam STT (`saaras:v4`), Chat (`sarvam-105b-conversations`), TTS (`bulbul:v3`), `/api/v1/voice/audio-turn` | **Implemented (Kannada Live-Verified; Hindi/English `bulbul:v3` TTS Unverified)** |
 | **Stage 3 — Android Actions** | YouTube/bhajan playback, family calling, ride-booking assistance, confirmation gates | **Planned** |
 | **Stage 4 — Memory & Reminders** | Personal memory, family relationships, medicine schedules, missed-dose follow-ups | **Planned** |
 | **Stage 5 — Family Dashboard** | QR pairing, auth, activity timeline, memory graph, Ask interface, task scheduling | **Planned** |

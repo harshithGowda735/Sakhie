@@ -24,7 +24,7 @@ def _settings(**overrides) -> Settings:
         "sarvam_base_url": "https://api.sarvam.ai",
         "sarvam_stt_model": "saaras:v4",
         "sarvam_chat_model": "sarvam-105b-conversations",
-        "sarvam_tts_model": "bulbul:v4-flash",
+        "sarvam_tts_model": "bulbul:v3",
         "sarvam_max_retries": 2,
     }
     defaults.update(overrides)
@@ -175,18 +175,21 @@ def test_tts_request_construction_and_base64_parsing() -> None:
 
     settings = _settings()
     provider = SarvamTTSProvider(_make_client(handler, settings), settings)
-    result = asyncio.run(provider.synthesize(text="नमस्ते", language_code="hi-IN"))
+    result = asyncio.run(provider.synthesize(text="ನಮಸ್ಕಾರ", language_code="kn-IN"))
 
     assert captured["path"] == "/text-to-speech"
     assert captured["api_key"] == "test-secret-key"
     payload = captured["payload"]
-    assert payload["model"] == "bulbul:v4-flash"
-    assert payload["language_code"] == "hi-IN"
-    assert payload["speaker"] == settings.sarvam_tts_speaker_hi
-    assert payload["text"] == "नमस्ते"
+    assert payload["model"] == "bulbul:v3"
+    assert payload["language_code"] == "kn-IN"
+    assert payload["speaker"] == "rupali"
+    assert payload["speech_sample_rate"] == 24000
+    assert payload["text"] == "ನಮಸ್ಕಾರ"
     assert result.audio_base64 == SAMPLE_WAV_B64
     assert result.request_id == "tts-req-789"
-    assert result.speaker == settings.sarvam_tts_speaker_hi
+    assert result.model == "bulbul:v3"
+    assert result.speaker == "rupali"
+    assert result.sample_rate == 24000
 
 
 def test_tts_rejects_text_over_2500_chars() -> None:

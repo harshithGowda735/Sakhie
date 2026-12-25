@@ -34,3 +34,27 @@ def test_cors_origin_list_parsing() -> None:
         "http://localhost:3000",
         "http://localhost:5173",
     ]
+
+
+def test_verified_bulbul_v3_tts_defaults_and_overrides() -> None:
+    defaults = Settings(sakhie_mock_mode=True)
+    assert defaults.sarvam_tts_model == "bulbul:v3"
+    assert defaults.sarvam_tts_speaker_kn == "rupali"
+    assert defaults.sarvam_tts_sample_rate == 24000
+    assert defaults.speaker_for_language("kn-IN") == "rupali"
+    assert defaults.speaker_for_language("hi-IN") == defaults.sarvam_tts_speaker_hi
+    assert defaults.speaker_for_language("en-IN") == defaults.sarvam_tts_speaker_en
+
+    overridden = Settings(
+        sakhie_mock_mode=True,
+        sarvam_tts_model="bulbul:v4-flash",
+        sarvam_tts_speaker_kn="custom_kn_voice",
+        sarvam_tts_speaker_hi="custom_hi_voice",
+        sarvam_tts_speaker_en="custom_en_voice",
+        sarvam_tts_sample_rate=16000,
+    )
+    assert overridden.sarvam_tts_model == "bulbul:v4-flash"
+    assert overridden.sarvam_tts_sample_rate == 16000
+    assert overridden.speaker_for_language("kn-IN") == "custom_kn_voice"
+    assert overridden.speaker_for_language("hi-IN") == "custom_hi_voice"
+    assert overridden.speaker_for_language("en-IN") == "custom_en_voice"
