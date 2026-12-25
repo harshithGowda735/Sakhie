@@ -1,7 +1,7 @@
 # Sakhie — Sarvam AI Integration
 
 > **Status:**
-> - **Implemented & Tested (Mocked HTTP):** Backend provider layer (`SarvamHttpClient`, `SarvamSTTProvider`, `SarvamChatProvider`, `SarvamTTSProvider`), audio validation, and `POST /api/v1/voice/audio-turn` pipeline (`pytest` passing with `httpx.MockTransport`).
+> - **Implemented & Tested (Mocked HTTP):** Backend provider layer (`SarvamHttpClient`, `SarvamSTTProvider`, `SarvamChatProvider`, `SarvamTTSProvider`), audio validation, `ConversationOrchestrator` with personal memory context framing ([MEMORY.md](MEMORY.md)), and `POST /api/v1/voice/audio-turn` pipeline (`45/45` pytest tests passing).
 > - **Live API Verified:** End-to-end Kannada (`kn-IN`) round-trip verified via Docker Compose using `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi (`hi-IN`) STT/Chat was previously live-verified with `bulbul:v4-flash`, while Hindi and English TTS defaults on `bulbul:v3` (`ritu`, `priya`) are **not yet live-verified**.
 > - **Still Planned:** Streaming STT/TTS evaluation, Android audio capture/playback integration, phone action execution, and caregiver dashboard surfacing.
 

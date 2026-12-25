@@ -1,9 +1,19 @@
-"""Initial minimal SQLAlchemy data models for Sakhie."""
+"""SQLAlchemy data models for Sakhie (Stages 1-3)."""
 
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
@@ -35,6 +45,12 @@ class User(Base):
 
     devices: Mapped[list["Device"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
+    )
+    memories: Mapped[list["PersonalMemory"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    memory_preference: Mapped["MemoryPreference | None"] = relationship(
+        back_populates="user", cascade="all, delete-orphan", uselist=False
     )
 
 
@@ -84,9 +100,12 @@ class Device(Base):
 
 
 class ConversationSession(Base):
-    """Tracks a conversation session for an elderly user or mock test turn."""
+    """Tracks a persistent conversation session for an elderly user."""
 
     __tablename__ = "conversation_sessions"
+    __table_args__ = (
+        Index("ix_conv_sessions_user_status_activity", "user_id", "status", "last_activity_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
     user_id: Mapped[str | None] = mapped_column(
@@ -98,8 +117,12 @@ class ConversationSession(Base):
     language_code: Mapped[str] = mapped_column(
         String(16), nullable=False, default="hi-IN"
     )
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     is_mock: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    last_activity_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
     ended_at: Mapped[datetime | None] = mapped_column(
@@ -112,9 +135,17 @@ class ConversationSession(Base):
 
 
 class ConversationEvent(Base):
-    """Stores an individual event within a conversation session."""
+    """Stores an individual message or event within a conversation session."""
 
     __tablename__ = "conversation_events"
+    __table_args__ = (
+        Index("ix_conv_events_session_created", "session_id", "created_at"),
+        UniqueConstraint(
+            "session_id",
+            "idempotency_key",
+            name="uq_conv_events_session_idempotency_key",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
     session_id: Mapped[str] = mapped_column(
@@ -123,13 +154,82 @@ class ConversationEvent(Base):
         nullable=False,
     )
     event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    role: Mapped[str | None] = mapped_column(String(16), nullable=True)
     summary_text: Mapped[str] = mapped_column(Text, nullable=False)
     language_code: Mapped[str] = mapped_column(
         String(16), nullable=False, default="hi-IN"
     )
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    sequence_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_mock: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
 
     session: Mapped["ConversationSession"] = relationship(back_populates="events")
+
+
+class PersonalMemory(Base):
+    """Structured long-term personal memory explicitly shared by a user."""
+
+    __tablename__ = "personal_memories"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "category",
+            "key",
+            name="uq_personal_memories_user_cat_key",
+        ),
+        Index("ix_personal_memories_user_cat_active", "user_id", "category", "is_active"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    category: Mapped[str] = mapped_column(String(32), nullable=False)
+    key: Mapped[str] = mapped_column(String(120), nullable=False)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+    source_session_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("conversation_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    source_event_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("conversation_events.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    evidence_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    last_accessed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    user: Mapped["User"] = relationship(back_populates="memories")
+
+
+class MemoryPreference(Base):
+    """Per-user consent setting controlling future personal memory collection."""
+
+    __tablename__ = "memory_preferences"
+
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    memory_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+    user: Mapped["User"] = relationship(back_populates="memory_preference")

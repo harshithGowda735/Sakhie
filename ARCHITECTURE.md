@@ -1,6 +1,6 @@
 # Sakhie — System Architecture
 
-> **Status:** Backend Stage 1 (FastAPI foundation, SQLAlchemy models, Docker Compose, Mock Mode) and Stage 2 (Sarvam AI STT/Chat/TTS provider layer and `POST /api/v1/voice/audio-turn`) are **implemented and tested with mocked HTTP**. Live Sarvam API verification, the Android application, agent orchestration, and the Family Web Dashboard remain **planned**.
+> **Status:** Backend Stage 1 (FastAPI foundation, SQLAlchemy models, Docker Compose, Mock Mode), Stage 2 (Sarvam AI STT/Chat/TTS provider layer and `POST /api/v1/voice/audio-turn`), and Stage 3 (Conversation Orchestrator, persistent sessions, structured personal memory, consent controls, and Alembic migrations — see [MEMORY.md](MEMORY.md)) are **implemented and tested**. The Android application, phone automation, and Family Web Dashboard remain **planned**.
 
 This document describes the planned modular architecture of **Sakhie**, a voice-first Android companion for elderly users and their families. It uses the same terminology and safety boundaries defined in [README.md](README.md).
 

@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     sarvam_max_audio_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     sarvam_max_tts_chars: int = Field(default=2500, gt=0, le=2500)
 
+    conversation_history_window: int = Field(default=8, ge=1, le=50)
+    conversation_context_max_chars: int = Field(default=4000, ge=500, le=32000)
+    memory_retrieval_limit: int = Field(default=5, ge=1, le=20)
+    memory_auto_extract_enabled: bool = Field(default=True)
+    memory_min_confidence: float = Field(default=0.75, ge=0.0, le=1.0)
+
     @field_validator("database_url")
     @classmethod
     def validate_database_url(cls, value: str) -> str:

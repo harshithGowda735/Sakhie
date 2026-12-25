@@ -6,7 +6,7 @@
 
 **Sakhie** is a multilingual, voice-first AI phone companion designed to help elderly parents independently operate their Android smartphones through natural conversations in **Hindi**, **Kannada**, and **English**. Instead of forcing older adults to navigate small touch targets, nested menus, or English-only interfaces, Sakhie listens to natural speech, understands intent in context, validates safety and permissions, executes supported Android actions, remembers personal context, and keeps designated family members informed.
 
-> **Repository Status:** Stage 1 (Backend Foundation & Mock Mode) and Stage 2 (Sarvam AI STT, Conversation & TTS backend pipeline) are **implemented and tested**. End-to-end Kannada (`kn-IN`) voice round-trips are **live-verified** on Docker Compose using `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi and English `bulbul:v3` TTS defaults remain configurable and not yet live-verified. The Android application, agent workflows, action execution, and Family Web Dashboard remain **planned**.
+> **Repository Status:** Stages 1 (Backend Foundation & Mock Mode), 2 (Sarvam AI STT, Conversation & TTS pipeline), and 3 (Conversation Orchestration, Persistent Sessions, Personal Memory & Alembic Migrations) are **implemented and tested** (`45/45` pytest tests passing). End-to-end Kannada (`kn-IN`) voice round-trips are **live-verified** on Docker Compose using `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi and English `bulbul:v3` TTS defaults remain configurable and not yet live-verified. The Android application, phone automation, and Family Web Dashboard remain **planned**.
 
 ![Status](https://img.shields.io/badge/status-Stage%202%20backend%20implemented-blue)
 ![Languages](https://img.shields.io/badge/languages-Hindi%20%7C%20Kannada%20%7C%20English-teal)
@@ -271,7 +271,8 @@ Sakhie is designed to be evaluated across five dimensions:
 | **Documentation & Specification** | Architecture, pipelines, agent boundaries, Sarvam plan, build plan, contributing guide | **Completed** |
 | **Stage 1 — Foundation** | Backend FastAPI skeleton, SQLAlchemy models, Docker Compose, `.env.example`, Mock Mode | **Completed** |
 | **Stage 2 — Voice Foundation** | Sarvam STT (`saaras:v4`), Chat (`sarvam-105b-conversations`), TTS (`bulbul:v3`), `/api/v1/voice/audio-turn` | **Implemented (Kannada Live-Verified; Hindi/English `bulbul:v3` TTS Unverified)** |
-| **Stage 3 — Android Actions** | YouTube/bhajan playback, family calling, ride-booking assistance, confirmation gates | **Planned** |
+| **Stage 3 — Conversation Orchestration & Memory** | Persistent sessions, idempotency, bounded context, EN/HI/KN memory extraction & retrieval, consent/soft-delete APIs, Alembic migrations | **Implemented & Tested ([MEMORY.md](MEMORY.md))** |
+| **Stage 4 — Android Actions** | YouTube/bhajan playback, family calling, ride-booking assistance, confirmation gates | **Planned** |
 | **Stage 4 — Memory & Reminders** | Personal memory, family relationships, medicine schedules, missed-dose follow-ups | **Planned** |
 | **Stage 5 — Family Dashboard** | QR pairing, auth, activity timeline, memory graph, Ask interface, task scheduling | **Planned** |
 | **Stage 6 — Safety Systems** | Scam detection, health safeguards, symptom escalation, privacy/security tests | **Planned** |
@@ -286,6 +287,7 @@ Sakhie is designed to be evaluated across five dimensions:
 - [BUILD_PLAN.md](BUILD_PLAN.md) — 7-stage implementation roadmap with deliverables and acceptance criteria.
 - [AGENTS.md](AGENTS.md) — 8-agent responsibilities, contracts, and central Orchestrator & Safety Layer rules.
 - [SARVAM.md](SARVAM.md) — Sarvam AI STT/TTS integration design, configuration, fallbacks, and Mock Mode.
+- [MEMORY.md](MEMORY.md) — Stage 3 conversation orchestration, persistent sessions, personal memory, consent/privacy, and Alembic migrations.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Setup, branch/commit conventions, testing expectations, and safety requirements.
 
 ---

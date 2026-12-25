@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.api.deps import optional_dev_user_id
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AppError
 from app.db.session import get_db
@@ -38,13 +39,18 @@ async def voice_audio_turn(
     ),
     user_id: str | None = Form(
         default=None,
-        description="Optional user identifier.",
+        description="Optional user identifier (or pass X-User-Id header).",
     ),
+    idempotency_key: str | None = Form(
+        default=None,
+        description="Optional idempotency key to prevent duplicate turns on retry.",
+    ),
+    header_user_id: str | None = Depends(optional_dev_user_id),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
     sarvam_client: SarvamHttpClient | None = Depends(get_sarvam_http_client),
 ) -> VoiceAudioTurnResponse:
-    """Process an uploaded audio file through the full STT -> Chat -> TTS pipeline.
+    """Process an uploaded audio file through the full STT -> Orchestrator -> TTS pipeline.
 
     Never accepts a client-supplied transcript. In Mock Mode, returns a clearly
     marked placeholder response with a short silent WAV payload.
@@ -60,10 +66,11 @@ async def voice_audio_turn(
         audio=validated,
         language_hint=language_code,
         session_id=session_id,
-        user_id=user_id,
+        user_id=header_user_id or user_id,
         db=db,
         settings=settings,
         http_client=sarvam_client,
+        idempotency_key=idempotency_key,
     )
 
 

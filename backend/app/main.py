@@ -28,7 +28,10 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
             settings.app_env,
             settings.sakhie_mock_mode,
         )
-        init_db(engine)
+        if settings.app_env != "production":
+            init_db(engine)
+        else:
+            logger.info("Production environment: run 'alembic upgrade head' for schema migrations.")
         sarvam_client: SarvamHttpClient | None = None
         if not settings.sakhie_mock_mode:
             sarvam_client = SarvamHttpClient(settings=settings)

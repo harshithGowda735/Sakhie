@@ -58,10 +58,13 @@ class SarvamChatProvider:
         language_code: str,
         history: list[dict[str, str]] | None = None,
         session_id: str | None = None,
+        memory_context: str | None = None,
     ) -> ChatResult:
         messages: list[dict[str, str]] = [
             {"role": "system", "content": build_sakhie_system_prompt(language_code)}
         ]
+        if memory_context:
+            messages.append({"role": "system", "content": memory_context})
         if history:
             messages.extend(history)
         messages.append({"role": "user", "content": transcript})
