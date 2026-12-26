@@ -1,137 +1,263 @@
 {
-  "timestamp": "2026-12-26T14:53:14Z",
+  "timestamp": "2026-12-26T15:03:38Z",
   "providers": {
     "sarvam": {
       "provider": "sarvam",
       "total": 20,
       "passed": 7,
       "success_rate": 0.35,
-      "median_latency_ms": 257,
+      "median_latency_ms": 269,
       "details": [
         {
           "id": "01",
           "ok": true,
-          "latency_ms": 3635,
+          "latency_ms": 503,
           "error": null
         },
         {
           "id": "02",
           "ok": true,
-          "latency_ms": 230,
+          "latency_ms": 307,
           "error": null
         },
         {
           "id": "03",
           "ok": false,
-          "latency_ms": 283,
+          "latency_ms": 308,
           "error": null
         },
         {
           "id": "04",
           "ok": false,
-          "latency_ms": 208,
+          "latency_ms": 234,
           "error": null
         },
         {
           "id": "05",
           "ok": false,
-          "latency_ms": 237,
+          "latency_ms": 278,
           "error": null
         },
         {
           "id": "06",
           "ok": false,
-          "latency_ms": 257,
+          "latency_ms": 201,
           "error": null
         },
         {
           "id": "07",
           "ok": false,
-          "latency_ms": 254,
+          "latency_ms": 250,
           "error": null
         },
         {
           "id": "08",
           "ok": false,
-          "latency_ms": 307,
+          "latency_ms": 261,
           "error": null
         },
         {
           "id": "09",
           "ok": false,
-          "latency_ms": 214,
+          "latency_ms": 305,
           "error": null
         },
         {
           "id": "10",
           "ok": false,
-          "latency_ms": 299,
+          "latency_ms": 307,
           "error": null
         },
         {
           "id": "11",
           "ok": false,
-          "latency_ms": 250,
+          "latency_ms": 308,
           "error": null
         },
         {
           "id": "12",
           "ok": true,
-          "latency_ms": 258,
+          "latency_ms": 187,
           "error": null
         },
         {
           "id": "13",
           "ok": false,
-          "latency_ms": 309,
+          "latency_ms": 324,
           "error": null
         },
         {
           "id": "14",
           "ok": false,
-          "latency_ms": 312,
+          "latency_ms": 212,
           "error": null
         },
         {
           "id": "15",
           "ok": true,
-          "latency_ms": 404,
+          "latency_ms": 243,
           "error": null
         },
         {
           "id": "16",
           "ok": true,
-          "latency_ms": 307,
+          "latency_ms": 172,
           "error": null
         },
         {
           "id": "17",
           "ok": true,
-          "latency_ms": 257,
+          "latency_ms": 187,
           "error": null
         },
         {
           "id": "18",
           "ok": false,
-          "latency_ms": 234,
+          "latency_ms": 308,
           "error": null
         },
         {
           "id": "19",
           "ok": true,
-          "latency_ms": 200,
+          "latency_ms": 286,
           "error": null
         },
         {
           "id": "20",
           "ok": false,
-          "latency_ms": 5351,
+          "latency_ms": 227,
           "error": null
         }
       ]
     },
     "groq": {
-      "skipped": "GROQ_API_KEY or GROQ_MODEL missing"
+      "provider": "groq",
+      "total": 20,
+      "passed": 7,
+      "success_rate": 0.35,
+      "median_latency_ms": 80,
+      "details": [
+        {
+          "id": "01",
+          "ok": false,
+          "latency_ms": 380,
+          "error": null
+        },
+        {
+          "id": "02",
+          "ok": false,
+          "latency_ms": 663,
+          "error": null
+        },
+        {
+          "id": "03",
+          "ok": true,
+          "latency_ms": 696,
+          "error": null
+        },
+        {
+          "id": "04",
+          "ok": true,
+          "latency_ms": 930,
+          "error": null
+        },
+        {
+          "id": "05",
+          "ok": true,
+          "latency_ms": 1136,
+          "error": null
+        },
+        {
+          "id": "06",
+          "ok": true,
+          "latency_ms": 328,
+          "error": null
+        },
+        {
+          "id": "07",
+          "ok": true,
+          "latency_ms": 204,
+          "error": null
+        },
+        {
+          "id": "08",
+          "ok": true,
+          "latency_ms": 321,
+          "error": null
+        },
+        {
+          "id": "09",
+          "ok": true,
+          "latency_ms": 336,
+          "error": null
+        },
+        {
+          "id": "10",
+          "ok": false,
+          "latency_ms": 66,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "11",
+          "ok": false,
+          "latency_ms": 72,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "12",
+          "ok": false,
+          "latency_ms": 78,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "13",
+          "ok": false,
+          "latency_ms": 76,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "14",
+          "ok": false,
+          "latency_ms": 69,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "15",
+          "ok": false,
+          "latency_ms": 80,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "16",
+          "ok": false,
+          "latency_ms": 71,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "17",
+          "ok": false,
+          "latency_ms": 72,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "18",
+          "ok": false,
+          "latency_ms": 74,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "19",
+          "ok": false,
+          "latency_ms": 65,
+          "error": "AppError: groq_rate_limited"
+        },
+        {
+          "id": "20",
+          "ok": false,
+          "latency_ms": 81,
+          "error": "AppError: groq_rate_limited"
+        }
+      ]
     }
   }
 }

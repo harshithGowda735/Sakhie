@@ -34,8 +34,10 @@ These override `BUILD_PLAN.md` wherever OpenAI was listed as a fallback:
   - Added `groq_chat.py` (OpenAI-compatible `https://api.groq.com/openai/v1`), `chat_router.py` (`MAIN_BRAIN` -> `FALLBACK` with non-repeat prefix stripping, single-execution action guard, and provider/model/latency logging), and `.env.example` entries.
   - Verified with `pytest tests/test_groq_and_routing.py tests/test_orchestrator.py tests/test_stage10a_safety.py` (**14 passed in 3.38s**), including simulated broken Sarvam key (`HTTP 401`) falling back to Groq.
 - **20-Task Screen & Tool Benchmark (`bench/run_screen_tool_bench.py`):**
-  - **Sarvam (`sarvam-105b-conversations`):** **7/20 (35.0%)**, median latency **257 ms** (0 HTTP errors; conversational/safety items `01, 02, 12, 15, 16, 17, 19` passed, while JSON tool-call items failed because the spoken-companion system prompt discourages technical JSON output).
-  - **Groq:** skipped (`GROQ_API_KEY` or `GROQ_MODEL` not yet set in `.env`).
+  - **Sarvam (`sarvam-105b-conversations`):** **7/20 (35.0%)**, median latency **269 ms** (0 HTTP errors).
+  - **Groq (`qwen/qwen3.8-27b`):** **7/20 (35.0%)**, median latency **80 ms** (0 HTTP errors). Active Groq models verified via `GET /models` with tool calling & streaming: `qwen/qwen3.8-27b`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`.
+  - **Why both scored 7/20:** Both providers receive `build_sakhie_system_prompt()`, which tells them to speak naturally in non-technical sentences for spoken audio rather than raw JSON. Conversational/safety tasks pass; JSON tool-call tasks need a dedicated structured-tool system prompt before benchmarking screen-agent accuracy separately from chat.
+  - **Live broken-Sarvam-key fallback test:** Verified (`Sarvam HTTP 403 -> sarvam_auth_error -> fallback to groq qwen/qwen3.8-27b, fallback_used=True, latency_ms=385`).
 
 ## What Is Broken / Stale
 
@@ -46,7 +48,7 @@ These override `BUILD_PLAN.md` wherever OpenAI was listed as a fallback:
 
 ## What Is Missing / Untested
 
-- **`GROQ_API_KEY` is not yet set in `.env`:** Live `GET https://api.groq.com/openai/v1/models` and live Groq 20-task benchmark cannot run until the key is added.
+- **`GROQ_MODEL` not yet saved in `.env`:** `GROQ_API_KEY` is now present and live-verified; set `GROQ_MODEL=qwen/qwen3.8-27b` in `.env` so runtime fallback uses it automatically.
 - **Real physical Android phone testing:** `adb devices` is empty; voice chat, spoken "yes" phone actions, and local alarm/TTS delivery have not yet been tested on real hardware.
 - **External push provider (FCM/APNs):** Not configured; Stage 10A help requests honestly report `alert_delivery_status = "pending_no_push_provider"`.
 - **Live travel booking provider:** `UnconfiguredTravelProvider` is active; no real ride provider credentials are configured.
