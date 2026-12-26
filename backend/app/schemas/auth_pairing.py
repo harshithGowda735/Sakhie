@@ -114,6 +114,7 @@ class ConsentPermissions(BaseModel):
     share_activity_history: bool = False
     share_voice_message_status: bool = True
     share_payment_requests: bool = False
+    share_medicine_reminders: bool = False
 
 
 class InvitationValidateResponse(BaseModel):
@@ -152,6 +153,7 @@ class ConsentUpdateRequest(BaseModel):
     share_activity_history: bool | None = None
     share_voice_message_status: bool | None = None
     share_payment_requests: bool | None = None
+    share_medicine_reminders: bool | None = None
 
 
 class ConsentResponse(BaseModel):
@@ -163,6 +165,7 @@ class ConsentResponse(BaseModel):
     share_activity_history: bool
     share_voice_message_status: bool
     share_payment_requests: bool
+    share_medicine_reminders: bool = False
     granted_at: datetime
     updated_at: datetime
 

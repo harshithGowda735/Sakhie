@@ -258,6 +258,14 @@ export function FamilyConnectionPage({
                               : "Private"}
                           </strong>
                         </li>
+                        <li>
+                          Medicine reminders:{" "}
+                          <strong>
+                            {rel.consents.share_medicine_reminders
+                              ? "Shared"
+                              : "Private"}
+                          </strong>
+                        </li>
                       </ul>
                     </div>
                   ) : (

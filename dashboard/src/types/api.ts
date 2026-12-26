@@ -219,6 +219,7 @@ export interface ConsentState {
   share_activity_history: boolean;
   share_voice_message_status: boolean;
   share_payment_requests: boolean;
+  share_medicine_reminders?: boolean;
   granted_at: string;
   updated_at: string;
 }

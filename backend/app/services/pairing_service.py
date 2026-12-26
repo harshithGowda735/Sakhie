@@ -33,6 +33,7 @@ CONSENT_FIELDS = (
     "share_activity_history",
     "share_voice_message_status",
     "share_payment_requests",
+    "share_medicine_reminders",
 )
 
 
@@ -81,6 +82,7 @@ def _to_consent_response(
         share_activity_history=consent.share_activity_history,
         share_voice_message_status=consent.share_voice_message_status,
         share_payment_requests=consent.share_payment_requests,
+        share_medicine_reminders=consent.share_medicine_reminders,
         granted_at=consent.granted_at,
         updated_at=consent.updated_at,
     )
@@ -337,6 +339,7 @@ def respond_to_invitation(
         share_activity_history=permissions.share_activity_history,
         share_voice_message_status=permissions.share_voice_message_status,
         share_payment_requests=permissions.share_payment_requests,
+        share_medicine_reminders=permissions.share_medicine_reminders,
         granted_at=now,
         updated_at=now,
     )

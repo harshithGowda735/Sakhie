@@ -562,6 +562,9 @@ class FamilyConsent(Base):
     share_payment_requests: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
     )
+    share_medicine_reminders: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     granted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
@@ -714,6 +717,94 @@ class TravelAction(Base):
     provider_response_metadata: Mapped[str | None] = mapped_column(Text, nullable=True)
     error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class MedicineReminder(Base):
+    """Durable, mother-owned medicine reminder (NEVER prescribes or modifies dosage)."""
+
+    __tablename__ = "medicine_reminders"
+    __table_args__ = (
+        Index("ix_med_rem_user_status", "user_id", "status"),
+        Index("ix_med_rem_rel", "family_relationship_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    family_relationship_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("family_relationships.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    medicine_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    schedule_type: Mapped[str] = mapped_column(String(24), nullable=False, default="daily")
+    scheduled_local_time: Mapped[str] = mapped_column(String(8), nullable=False)
+    timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
+    recurrence_days: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    start_date: Mapped[str] = mapped_column(String(16), nullable=False)
+    end_date: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    user_provided_instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="pending_confirmation"
+    )
+    created_by: Mapped[str] = mapped_column(String(36), nullable=False)
+    confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class MedicineReminderOccurrence(Base):
+    """Individual scheduled UTC occurrence with idempotent response tracking."""
+
+    __tablename__ = "medicine_reminder_occurrences"
+    __table_args__ = (
+        UniqueConstraint(
+            "reminder_id",
+            "scheduled_at_utc",
+            name="uq_med_occ_reminder_scheduled_utc",
+        ),
+        Index("ix_med_occ_user_status_sched", "user_id", "status", "scheduled_at_utc"),
+        Index("ix_med_occ_reminder_sched", "reminder_id", "scheduled_at_utc"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    reminder_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("medicine_reminders.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    scheduled_at_utc: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    local_timezone: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="scheduled")
+    delivered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    responded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    response_type: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    snoozed_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    notification_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
