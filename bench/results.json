@@ -1,0 +1,137 @@
+{
+  "timestamp": "2026-12-26T14:53:14Z",
+  "providers": {
+    "sarvam": {
+      "provider": "sarvam",
+      "total": 20,
+      "passed": 7,
+      "success_rate": 0.35,
+      "median_latency_ms": 257,
+      "details": [
+        {
+          "id": "01",
+          "ok": true,
+          "latency_ms": 3635,
+          "error": null
+        },
+        {
+          "id": "02",
+          "ok": true,
+          "latency_ms": 230,
+          "error": null
+        },
+        {
+          "id": "03",
+          "ok": false,
+          "latency_ms": 283,
+          "error": null
+        },
+        {
+          "id": "04",
+          "ok": false,
+          "latency_ms": 208,
+          "error": null
+        },
+        {
+          "id": "05",
+          "ok": false,
+          "latency_ms": 237,
+          "error": null
+        },
+        {
+          "id": "06",
+          "ok": false,
+          "latency_ms": 257,
+          "error": null
+        },
+        {
+          "id": "07",
+          "ok": false,
+          "latency_ms": 254,
+          "error": null
+        },
+        {
+          "id": "08",
+          "ok": false,
+          "latency_ms": 307,
+          "error": null
+        },
+        {
+          "id": "09",
+          "ok": false,
+          "latency_ms": 214,
+          "error": null
+        },
+        {
+          "id": "10",
+          "ok": false,
+          "latency_ms": 299,
+          "error": null
+        },
+        {
+          "id": "11",
+          "ok": false,
+          "latency_ms": 250,
+          "error": null
+        },
+        {
+          "id": "12",
+          "ok": true,
+          "latency_ms": 258,
+          "error": null
+        },
+        {
+          "id": "13",
+          "ok": false,
+          "latency_ms": 309,
+          "error": null
+        },
+        {
+          "id": "14",
+          "ok": false,
+          "latency_ms": 312,
+          "error": null
+        },
+        {
+          "id": "15",
+          "ok": true,
+          "latency_ms": 404,
+          "error": null
+        },
+        {
+          "id": "16",
+          "ok": true,
+          "latency_ms": 307,
+          "error": null
+        },
+        {
+          "id": "17",
+          "ok": true,
+          "latency_ms": 257,
+          "error": null
+        },
+        {
+          "id": "18",
+          "ok": false,
+          "latency_ms": 234,
+          "error": null
+        },
+        {
+          "id": "19",
+          "ok": true,
+          "latency_ms": 200,
+          "error": null
+        },
+        {
+          "id": "20",
+          "ok": false,
+          "latency_ms": 5351,
+          "error": null
+        }
+      ]
+    },
+    "groq": {
+      "skipped": "GROQ_API_KEY or GROQ_MODEL missing"
+    }
+  }
+}

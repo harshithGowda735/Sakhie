@@ -41,6 +41,20 @@ class Settings(BaseSettings):
     sarvam_timeout_seconds: float = Field(default=15.0, gt=0.0, le=120.0)
     sarvam_max_retries: int = Field(default=2, ge=0, le=5)
 
+    # Provider routing (overrides BUILD_PLAN.md OpenAI fallback; speech stays on Sarvam)
+    main_brain: Literal["sarvam", "groq"] = Field(default="sarvam")
+    fallback: Literal["sarvam", "groq", "none"] = Field(default="groq")
+    screen_agent: Literal["sarvam", "groq"] = Field(default="sarvam")
+    use_openai: bool = Field(default=False)
+
+    # Groq (OpenAI-compatible text reasoning only)
+    groq_api_key: str = Field(default="")
+    groq_base_url: str = Field(default="https://api.groq.com/openai/v1")
+    groq_model: str = Field(default="")
+    groq_connect_timeout_seconds: float = Field(default=5.0, gt=0.0, le=60.0)
+    groq_timeout_seconds: float = Field(default=15.0, gt=0.0, le=120.0)
+    groq_max_retries: int = Field(default=1, ge=0, le=5)
+
     sarvam_max_audio_duration_seconds: float = Field(default=30.0, gt=0.0, le=30.0)
     sarvam_max_audio_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     sarvam_max_tts_chars: int = Field(default=2500, gt=0, le=2500)
@@ -72,12 +86,12 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL must not be empty.")
         return cleaned
 
-    @field_validator("sarvam_base_url")
+    @field_validator("sarvam_base_url", "groq_base_url")
     @classmethod
     def validate_sarvam_base_url(cls, value: str) -> str:
         cleaned = value.strip().rstrip("/")
         if not (cleaned.startswith("https://") or cleaned.startswith("http://")):
-            raise ValueError("SARVAM_BASE_URL must start with http:// or https://.")
+            raise ValueError("Provider base URL must start with http:// or https://.")
         return cleaned
 
     @field_validator("sarvam_tts_sample_rate")

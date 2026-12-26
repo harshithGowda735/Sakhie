@@ -40,11 +40,14 @@ def build_sakhie_system_prompt(language_code: str) -> str:
 
 @dataclass(frozen=True)
 class ChatResult:
-    """Validated result from Sarvam chat completions."""
+    """Validated result from a chat reasoning provider."""
 
     reply_text: str
     request_id: str | None
     model: str
+    provider: str = "sarvam"
+    latency_ms: int | None = None
+    fallback_used: bool = False
 
 
 class SarvamChatProvider:
@@ -111,4 +114,5 @@ class SarvamChatProvider:
             reply_text=content.strip(),
             request_id=req_id,
             model=model,
+            provider="sarvam",
         )

@@ -71,6 +71,7 @@ class OrchestratedTurnResult:
     confirmation_prompt: str | None = None
     family_message: FamilyMessageNotification | None = None
     music_action: MusicActionPayload | None = None
+    chat_provider: str = "sarvam"
     replayed: bool = False
 
 
@@ -505,11 +506,12 @@ class ConversationOrchestrator:
             max_chars=self._settings.conversation_context_max_chars,
         )
 
-        # 7. Generate assistant response (Sarvam Chat or Mock Mode).
+        # 7. Generate assistant response (Routed Chat Provider or Mock Mode).
         if is_mock:
             reply_text = mock_reply_text or "Hello, I am Sakhie. This is a mock response."
             chat_req_id = None
             chat_model = "mock-chat"
+            chat_provider_name = "mock"
         else:
             assert chat_provider is not None, "chat_provider is required in live mode"
             chat_result = await chat_provider.generate_reply(
@@ -522,6 +524,7 @@ class ConversationOrchestrator:
             reply_text = chat_result.reply_text
             chat_req_id = chat_result.request_id
             chat_model = chat_result.model
+            chat_provider_name = chat_result.provider
 
         # 8. Trigger safe memory extraction (failures never break the conversation).
         saved_count = 0
@@ -598,5 +601,6 @@ class ConversationOrchestrator:
             extracted_memories_count=saved_count,
             pending_confirmation_memories=pending_count,
             confirmation_prompt=confirmation_prompt,
+            chat_provider=chat_provider_name,
             replayed=False,
         )

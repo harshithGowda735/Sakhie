@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.logging import get_logger
+from app.providers.chat_router import RoutedChatProvider
+from app.providers.groq_chat import GroqChatProvider
 from app.providers.sarvam_chat import SarvamChatProvider
 from app.providers.sarvam_http import SarvamHttpClient
 from app.providers.sarvam_stt import SarvamSTTProvider
@@ -105,9 +107,17 @@ async def run_audio_voice_turn(
 
     owns_client = http_client is None
     client = http_client or SarvamHttpClient(settings=settings)
+    groq_provider = GroqChatProvider(settings=settings) if settings.groq_api_key.strip() else None
     try:
         stt_provider = SarvamSTTProvider(http_client=client, settings=settings)
-        chat_provider = SarvamChatProvider(http_client=client, settings=settings)
+        sarvam_chat = SarvamChatProvider(http_client=client, settings=settings)
+        providers: dict[str, object] = {"sarvam": sarvam_chat}
+        if groq_provider is not None and groq_provider.is_configured():
+            providers["groq"] = groq_provider
+        chat_provider = RoutedChatProvider(
+            settings=settings,
+            providers=providers,  # type: ignore[arg-type]
+        )
         tts_provider = SarvamTTSProvider(http_client=client, settings=settings)
 
         # 1. Speech-to-text (Sarvam saaras:v4)
@@ -161,7 +171,7 @@ async def run_audio_voice_turn(
                     request_id=stt_result.request_id,
                 ),
                 chat=ProviderStepMetadata(
-                    provider="sarvam",
+                    provider=turn.chat_provider,
                     model=turn.chat_model,
                     request_id=turn.chat_request_id,
                 ),
@@ -178,5 +188,7 @@ async def run_audio_voice_turn(
             notice="Processed via live Sarvam AI STT, chat completions, and TTS.",
         )
     finally:
+        if groq_provider is not None:
+            await groq_provider.aclose()
         if owns_client:
             await client.aclose()
