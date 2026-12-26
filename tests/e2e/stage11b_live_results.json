@@ -1,0 +1,103 @@
+{
+  "timestamp": "2026-12-26T16:39:56Z",
+  "passed": 16,
+  "total": 16,
+  "checks": [
+    {
+      "phase": "P2_env",
+      "name": "health_live_postgres",
+      "ok": true,
+      "detail": "mock=False db=connected"
+    },
+    {
+      "phase": "P3_invite",
+      "name": "unauth_create_rejected",
+      "ok": true,
+      "detail": "http=401"
+    },
+    {
+      "phase": "P3_invite",
+      "name": "son_creates_invitation",
+      "ok": true,
+      "detail": "http=201"
+    },
+    {
+      "phase": "P3_invite",
+      "name": "qr_and_manual_code_present",
+      "ok": true,
+      "detail": "status=pending token_len=43 has_qr=True"
+    },
+    {
+      "phase": "P4_preview",
+      "name": "revoked_invitation_rejected",
+      "ok": true,
+      "detail": "cancel=200 preview=409"
+    },
+    {
+      "phase": "P4_preview",
+      "name": "invalid_token_rejected",
+      "ok": true,
+      "detail": "http=404"
+    },
+    {
+      "phase": "P4_preview",
+      "name": "preview_valid_non_consuming",
+      "ok": true,
+      "detail": "qr_http=200 code_http=200"
+    },
+    {
+      "phase": "P8_concurrency",
+      "name": "simultaneous_onboard_single_winner",
+      "ok": true,
+      "detail": "statuses=[201, 409]"
+    },
+    {
+      "phase": "P5_onboard",
+      "name": "passwordless_elderly_account_created",
+      "ok": true,
+      "detail": "role=elderly email_is_none=True"
+    },
+    {
+      "phase": "P8_security",
+      "name": "replay_after_consume_rejected",
+      "ok": true,
+      "detail": "http=409"
+    },
+    {
+      "phase": "P5_auth",
+      "name": "jwt_me_and_refresh_verified",
+      "ok": true,
+      "detail": "me=200 refresh=200"
+    },
+    {
+      "phase": "P6_relationship",
+      "name": "both_paired_and_stranger_isolated",
+      "ok": true,
+      "detail": "mother=1 son_a=1 son_b=0"
+    },
+    {
+      "phase": "P6_consent",
+      "name": "consent_enforced_and_isolated",
+      "ok": true,
+      "detail": "mother=200 stranger=404"
+    },
+    {
+      "phase": "P7_dashboard",
+      "name": "invitation_marked_accepted",
+      "ok": true,
+      "detail": "status=accepted"
+    },
+    {
+      "phase": "P9_workflow",
+      "name": "conversation_sync_and_isolation",
+      "ok": true,
+      "detail": "sess=201 son_a_total=1 son_b_total=0"
+    },
+    {
+      "phase": "P9_workflow",
+      "name": "reminder_sync_and_isolation",
+      "ok": true,
+      "detail": "create=201 sync=200 son_a=1 son_b=0"
+    }
+  ]
+}
