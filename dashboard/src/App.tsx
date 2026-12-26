@@ -1,4 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Activity,
+  Home,
+  LogIn,
+  LogOut,
+  MessageSquareText,
+  Mic,
+  QrCode,
+  Settings,
+  ShieldAlert,
+  Volume2
+} from "lucide-react";
 import { getDefaultConfig, SakhieWebClient } from "./services/apiClient";
 import type {
   AuthTokenResponse,
@@ -6,6 +18,7 @@ import type {
   FamilyRelationship,
   SentMessagesPage
 } from "./types/api";
+import { LandingPage } from "./pages/LandingPage";
 import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { RecordMessagePage } from "./pages/RecordMessagePage";
@@ -17,6 +30,7 @@ import { FamilyConnectionPage } from "./pages/FamilyConnectionPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 type Page =
+  | "landing"
   | "dashboard"
   | "connection"
   | "record"
@@ -33,15 +47,17 @@ export function App() {
   const defaults = useMemo(() => getDefaultConfig(), []);
   const [baseUrl, setBaseUrl] = useState(defaults.baseUrl);
   const [userId, setUserId] = useState(defaults.userId || "");
-  const [accessToken, setAccessToken] = useState<string>(
-    () => (typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_ACCESS) || "" : "")
+  const [accessToken, setAccessToken] = useState<string>(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_ACCESS) || "" : ""
   );
-  const [refreshToken, setRefreshToken] = useState<string>(
-    () => (typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_REFRESH) || "" : "")
+  const [refreshToken, setRefreshToken] = useState<string>(() =>
+    typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_REFRESH) || "" : ""
   );
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [showAuthScreen, setShowAuthScreen] = useState(false);
-  const [page, setPage] = useState<Page>("dashboard");
+  const [page, setPage] = useState<Page>(() =>
+    accessToken || (defaults.userId || "").trim() ? "dashboard" : "landing"
+  );
 
   const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
   const [relationships, setRelationships] = useState<FamilyRelationship[]>([]);
@@ -61,6 +77,7 @@ export function App() {
     setRefreshToken(tokens.refresh_token);
     setAuthUser(tokens.user);
     setShowAuthScreen(false);
+    setPage("connection");
     if (typeof sessionStorage !== "undefined") {
       sessionStorage.setItem(STORAGE_ACCESS, tokens.access_token);
       sessionStorage.setItem(STORAGE_REFRESH, tokens.refresh_token);
@@ -75,6 +92,7 @@ export function App() {
     setRelationships([]);
     setSentPage(null);
     setPendingPaymentsCount(0);
+    setPage("landing");
     if (typeof sessionStorage !== "undefined") {
       sessionStorage.removeItem(STORAGE_ACCESS);
       sessionStorage.removeItem(STORAGE_REFRESH);
@@ -101,7 +119,6 @@ export function App() {
           const me = await client.me();
           setAuthUser(me);
         } catch {
-          // Try refresh once.
           if (refreshToken) {
             try {
               const refreshed = await client.refresh(refreshToken);
@@ -137,207 +154,261 @@ export function App() {
     void refreshData();
   }, [refreshData]);
 
-  return (
-    <div className="app-shell">
-      <header className="top-nav">
-        <div className="top-nav-inner">
-          <button className="brand" onClick={() => setPage("dashboard")}>
-            <span className="brand-mark" aria-hidden="true">S</span>
-            <span className="brand-name">Sakhie</span>
-          </button>
+  const go = (next: Page) => {
+    setShowAuthScreen(false);
+    setPage(next);
+  };
 
-          <nav className="nav-links" aria-label="Main navigation">
-            <button
-              className={`nav-btn ${page === "dashboard" ? "active" : ""}`}
-              onClick={() => {
-                setShowAuthScreen(false);
-                setPage("dashboard");
-              }}
-            >
-              Home
+  // Dark "night at home" Landing Page
+  if (page === "landing" && !showAuthScreen) {
+    return (
+      <LandingPage
+        onStartSetup={() => setShowAuthScreen(true)}
+        onOpenDashboard={() => setPage("dashboard")}
+      />
+    );
+  }
+
+  // Light, quiet Dashboard shell with left sidebar (desktop) & bottom bar (mobile)
+  return (
+    <div className="dash-shell">
+      <aside className="dash-sidebar" aria-label="Primary navigation">
+        <button className="brand" onClick={() => go("landing")}>
+          <span className="brand-mark" aria-hidden="true">S</span>
+          <span className="brand-name">Sakhie</span>
+        </button>
+
+        <nav className="sidebar-nav">
+          <button
+            className={`nav-btn ${page === "dashboard" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("dashboard")}
+          >
+            <Home size={18} aria-hidden="true" />
+            Today
+          </button>
+          <button
+            className={`nav-btn ${page === "connection" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("connection")}
+          >
+            <QrCode size={18} aria-hidden="true" />
+            Connection
+          </button>
+          <button
+            className={`nav-btn ${page === "record" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("record")}
+          >
+            <Mic size={18} aria-hidden="true" />
+            Record
+          </button>
+          <button
+            className={`nav-btn ${page === "messages" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("messages")}
+          >
+            <Volume2 size={18} aria-hidden="true" />
+            Voice Notes
+          </button>
+          <button
+            className={`nav-btn ${page === "conversations" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("conversations")}
+          >
+            <MessageSquareText size={18} aria-hidden="true" />
+            Chats
+          </button>
+          <button
+            className={`nav-btn ${page === "activity" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("activity")}
+          >
+            <Activity size={18} aria-hidden="true" />
+            Activity
+          </button>
+          <button
+            className={`nav-btn ${page === "payments" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("payments")}
+          >
+            <ShieldAlert size={18} aria-hidden="true" />
+            Payments
+            {pendingPaymentsCount > 0 && (
+              <span className="nav-pill-count">{pendingPaymentsCount}</span>
+            )}
+          </button>
+          <button
+            className={`nav-btn ${page === "settings" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("settings")}
+          >
+            <Settings size={18} aria-hidden="true" />
+            Settings
+          </button>
+        </nav>
+
+        <div>
+          {accessToken ? (
+            <button className="nav-btn" onClick={() => void handleSignOut()}>
+              <LogOut size={18} aria-hidden="true" />
+              Sign out
             </button>
-            <button
-              className={`nav-btn ${page === "connection" ? "active" : ""}`}
-              onClick={() => {
-                setShowAuthScreen(false);
-                setPage("connection");
-              }}
-            >
-              Connection
+          ) : (
+            <button className="nav-btn" onClick={() => setShowAuthScreen(true)}>
+              <LogIn size={18} aria-hidden="true" />
+              Sign in
             </button>
-            <button
-              className={`nav-btn ${page === "record" ? "active" : ""}`}
-              onClick={() => {
-                setShowAuthScreen(false);
-                setPage("record");
-              }}
-            >
-              Record
-            </button>
-            <button
-              className={`nav-btn ${page === "messages" ? "active" : ""}`}
-              onClick={() => setPage("messages")}
-            >
-              Messages
-            </button>
-            <button
-              className={`nav-btn ${page === "conversations" ? "active" : ""}`}
-              onClick={() => setPage("conversations")}
-            >
-              Conversations
-            </button>
-            <button
-              className={`nav-btn ${page === "activity" ? "active" : ""}`}
-              onClick={() => setPage("activity")}
-            >
-              Activity
-            </button>
-            <button
-              className={`nav-btn ${page === "payments" ? "active" : ""}`}
-              onClick={() => setPage("payments")}
-            >
-              Payments{pendingPaymentsCount > 0 ? ` (${pendingPaymentsCount})` : ""}
-            </button>
-            <button
-              className={`nav-btn ${page === "settings" ? "active" : ""}`}
-              onClick={() => {
+          )}
+        </div>
+      </aside>
+
+      <div className="dash-main">
+        <main className="main-content">
+          {showAuthScreen ? (
+            <AuthPage
+              baseUrl={baseUrl}
+              onAuthenticated={handleAuthenticated}
+              onUseDevMode={() => {
                 setShowAuthScreen(false);
                 setPage("settings");
               }}
-            >
-              Settings
-            </button>
-            {accessToken ? (
-              <button
-                className="nav-btn"
-                onClick={() => void handleSignOut()}
-              >
-                Sign out
-              </button>
-            ) : (
-              <button
-                className="nav-btn"
-                onClick={() => setShowAuthScreen(true)}
-              >
-                Sign in
-              </button>
-            )}
-          </nav>
-        </div>
-      </header>
+            />
+          ) : (
+            <>
+              {!accessToken && !userId.trim() && page !== "settings" && (
+                <div className="alert alert-info row-gap" style={{ justifyContent: "space-between" }}>
+                  <span>
+                    Sign in with your Sakhie account to invite your mother via QR code and access shared family features.
+                  </span>
+                  <button
+                    className="btn btn-primary"
+                    style={{ padding: "6px 14px", fontSize: 13 }}
+                    onClick={() => setShowAuthScreen(true)}
+                  >
+                    Sign in
+                  </button>
+                </div>
+              )}
 
-      <main className="main-content">
-        {showAuthScreen ? (
-          <AuthPage
-            baseUrl={baseUrl}
-            onAuthenticated={handleAuthenticated}
-            onUseDevMode={() => {
-              setShowAuthScreen(false);
-              setPage("settings");
-            }}
-          />
-        ) : (
-          <>
-        {!accessToken && !userId.trim() && page !== "settings" && (
-          <div className="alert alert-info">
-            Sign in with your Sakhie account to invite your mother via QR code and
-            access shared family features.{" "}
-            <button
-              className="btn btn-primary"
-              style={{ padding: "4px 12px", fontSize: 13 }}
-              onClick={() => setShowAuthScreen(true)}
-            >
-              Sign in
-            </button>
-          </div>
-        )}
+              {page === "dashboard" && (
+                <DashboardPage
+                  relationship={primaryRelationship}
+                  backendHealthy={backendHealthy}
+                  sentPage={sentPage}
+                  loading={loading}
+                  error={error}
+                  onNavigate={(target) => go(target)}
+                  onRefresh={() => void refreshData()}
+                />
+              )}
 
-        {page === "dashboard" && (
-          <DashboardPage
-            relationship={primaryRelationship}
-            backendHealthy={backendHealthy}
-            sentPage={sentPage}
-            loading={loading}
-            error={error}
-            onNavigate={setPage}
-            onRefresh={() => void refreshData()}
-          />
-        )}
+              {page === "connection" && (
+                <FamilyConnectionPage
+                  client={client}
+                  isAuthenticated={Boolean(accessToken)}
+                  onRequireSignIn={() => setShowAuthScreen(true)}
+                />
+              )}
 
-        {page === "connection" && (
-          <FamilyConnectionPage
-            client={client}
-            isAuthenticated={Boolean(accessToken)}
-            onRequireSignIn={() => setShowAuthScreen(true)}
-          />
-        )}
+              {page === "record" && (
+                <RecordMessagePage
+                  client={client}
+                  relationship={primaryRelationship}
+                  onMessageSent={() => void refreshData()}
+                  onViewMessages={() => go("messages")}
+                />
+              )}
 
-        {page === "record" && (
-          <RecordMessagePage
-            client={client}
-            relationship={primaryRelationship}
-            onMessageSent={() => void refreshData()}
-            onViewMessages={() => setPage("messages")}
-          />
-        )}
+              {page === "messages" && (
+                <MessagesPage
+                  client={client}
+                  sentPage={sentPage}
+                  loading={loading}
+                  error={error}
+                  onRefresh={() => void refreshData()}
+                />
+              )}
 
-        {page === "messages" && (
-          <MessagesPage
-            client={client}
-            sentPage={sentPage}
-            loading={loading}
-            error={error}
-            onRefresh={() => void refreshData()}
-          />
-        )}
+              {page === "conversations" && (
+                <ConversationsPage
+                  client={client}
+                  initialSessionId={selectedConversationId}
+                  onClearInitialSession={() => setSelectedConversationId(null)}
+                />
+              )}
 
-        {page === "conversations" && (
-          <ConversationsPage
-            client={client}
-            initialSessionId={selectedConversationId}
-            onClearInitialSession={() => setSelectedConversationId(null)}
-          />
-        )}
+              {page === "activity" && (
+                <ActivityPage
+                  client={client}
+                  onOpenConversation={(sessionId) => {
+                    setSelectedConversationId(sessionId);
+                    go("conversations");
+                  }}
+                />
+              )}
 
-        {page === "activity" && (
-          <ActivityPage
-            client={client}
-            onOpenConversation={(sessionId) => {
-              setSelectedConversationId(sessionId);
-              setPage("conversations");
-            }}
-          />
-        )}
+              {page === "payments" && (
+                <PaymentsPage
+                  client={client}
+                  onOpenConversation={(sessionId) => {
+                    setSelectedConversationId(sessionId);
+                    go("conversations");
+                  }}
+                  onUpdated={() => void refreshData()}
+                />
+              )}
 
-        {page === "payments" && (
-          <PaymentsPage
-            client={client}
-            onOpenConversation={(sessionId) => {
-              setSelectedConversationId(sessionId);
-              setPage("conversations");
-            }}
-            onUpdated={() => void refreshData()}
-          />
-        )}
+              {page === "settings" && (
+                <SettingsPage
+                  client={client}
+                  userId={userId}
+                  baseUrl={baseUrl}
+                  onUpdateDevIdentity={(nextUser, nextUrl) => {
+                    setUserId(nextUser);
+                    setBaseUrl(nextUrl);
+                  }}
+                />
+              )}
+            </>
+          )}
+        </main>
 
-        {page === "settings" && (
-          <SettingsPage
-            client={client}
-            userId={userId}
-            baseUrl={baseUrl}
-            onUpdateDevIdentity={(nextUser, nextUrl) => {
-              setUserId(nextUser);
-              setBaseUrl(nextUrl);
-            }}
-          />
-        )}
-          </>
-        )}
-      </main>
+        <footer className="site-footer">
+          Sakhie — Bringing a mother&apos;s world closer to her son, even when miles apart.
+        </footer>
+      </div>
 
-      <footer className="site-footer">
-        Sakhie — Bringing a mother&apos;s world closer to her son, even when miles apart.
-      </footer>
+      {/* Mobile bottom bar (360px friendly) */}
+      <nav className="bottom-nav" aria-label="Mobile navigation">
+        <button
+          className={`bottom-nav-btn ${page === "dashboard" ? "active" : ""}`}
+          onClick={() => go("dashboard")}
+        >
+          <Home size={18} aria-hidden="true" />
+          Today
+        </button>
+        <button
+          className={`bottom-nav-btn ${page === "conversations" ? "active" : ""}`}
+          onClick={() => go("conversations")}
+        >
+          <MessageSquareText size={18} aria-hidden="true" />
+          Chats
+        </button>
+        <button
+          className={`bottom-nav-btn ${page === "record" ? "active" : ""}`}
+          onClick={() => go("record")}
+        >
+          <Mic size={18} aria-hidden="true" />
+          Notes
+        </button>
+        <button
+          className={`bottom-nav-btn ${page === "payments" ? "active" : ""}`}
+          onClick={() => go("payments")}
+        >
+          <ShieldAlert size={18} aria-hidden="true" />
+          Payments
+        </button>
+        <button
+          className={`bottom-nav-btn ${page === "connection" ? "active" : ""}`}
+          onClick={() => go("connection")}
+        >
+          <QrCode size={18} aria-hidden="true" />
+          Family
+        </button>
+      </nav>
     </div>
   );
 }

@@ -2,12 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 
-describe("App navigation and dashboard", () => {
+describe("App landing page and dashboard navigation", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("renders warm greeting, empty state when unlinked, and navigates across pages", async () => {
+  it("renders dark Sakhie landing page and navigates through the light dashboard", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -23,13 +23,20 @@ describe("App navigation and dashboard", () => {
     );
 
     render(<App />);
+    // Landing page renders with Sakhie branding & Sarvam section
+    expect(screen.getAllByText("Sakhie").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Built with Sarvam/i)).toBeInTheDocument();
+    expect(screen.getByText(/They have stories\. Who is listening\?/i)).toBeInTheDocument();
+
+    // Open light dashboard portal
+    fireEvent.click(screen.getByRole("button", { name: /Open portal/i }));
     expect(screen.getByText(/Stay connected with Amma/i)).toBeInTheDocument();
     expect(await screen.findByText(/Not linked/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Record" }));
     expect(screen.getByText("Record a Voice Message")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Messages" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voice Notes" }));
     expect(screen.getByText("Sent Voice Messages")).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Settings" })[0]);
