@@ -2,6 +2,7 @@ import type {
   ApiErrorBody,
   AuthTokenResponse,
   AuthUser,
+  ContactType,
   FamilyActivityPage,
   FamilyConversationDetail,
   FamilyConversationsPage,
@@ -11,6 +12,7 @@ import type {
   FamilyReminderScheduleType,
   FamilyVoiceMessage,
   HealthStatus,
+  HelpRequest,
   InvitationCreateResponse,
   InvitationSummary,
   MemoryPreference,
@@ -18,7 +20,8 @@ import type {
   PaymentDecision,
   PaymentRequest,
   PaymentRequestsPage,
-  SentMessagesPage
+  SentMessagesPage,
+  TrustedContact
 } from "../types/api";
 
 export class ApiError extends Error {
@@ -360,5 +363,70 @@ export class SakhieWebClient {
       `/api/v1/family-reminders/${encodeURIComponent(id)}/cancel`,
       { method: "POST" }
     );
+  }
+
+  async listTrustedContacts(): Promise<TrustedContact[]> {
+    const data = await this.request<{ items: TrustedContact[] }>(
+      "/api/v1/trusted-contacts"
+    );
+    return data.items;
+  }
+
+  async createTrustedContact(payload: {
+    relationship_id: string;
+    contact_name: string;
+    relationship_label: string;
+    phone_number: string;
+    priority: number;
+    contact_type: ContactType;
+  }): Promise<TrustedContact> {
+    return this.request<TrustedContact>("/api/v1/trusted-contacts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async deleteTrustedContact(id: string): Promise<void> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20000);
+    try {
+      const resp = await fetch(
+        `${this.baseUrl}/api/v1/trusted-contacts/${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+          headers: this.headers(),
+          signal: controller.signal
+        }
+      );
+      if (!resp.ok) {
+        let code = `http_${resp.status}`;
+        let message = `Request failed (${resp.status}).`;
+        try {
+          const body = (await resp.json()) as ApiErrorBody;
+          if (body.error) code = body.error;
+          if (body.message) message = body.message;
+        } catch {
+          // non-JSON body
+        }
+        throw new ApiError(resp.status, code, message);
+      }
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw new ApiError(
+        0,
+        "network_error",
+        "Could not delete trusted contact. Please check your connection."
+      );
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async listFamilySafetyEvents(): Promise<HelpRequest[]> {
+    const data = await this.request<{ items: HelpRequest[] }>(
+      "/api/v1/family/safety-events"
+    );
+    return data.items;
   }
 }

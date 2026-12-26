@@ -12,6 +12,7 @@ from app.api.routes.medicine import router as medicine_router
 from app.api.routes.memories import router as memories_router
 from app.api.routes.music import router as music_router
 from app.api.routes.pairing import router as pairing_router
+from app.api.routes.safety import router as safety_router
 from app.api.routes.travel import router as travel_router
 from app.api.routes.voice import router as voice_router
 
@@ -24,6 +25,7 @@ api_router.include_router(conversations_router, prefix="/api/v1")
 api_router.include_router(memories_router, prefix="/api/v1")
 api_router.include_router(medicine_router, prefix="/api/v1")
 api_router.include_router(music_router, prefix="/api/v1")
+api_router.include_router(safety_router, prefix="/api/v1")
 api_router.include_router(travel_router, prefix="/api/v1")
 api_router.include_router(family_messages_router, prefix="/api/v1")
 api_router.include_router(family_reminders_router, prefix="/api/v1")

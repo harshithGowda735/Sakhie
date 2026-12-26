@@ -912,3 +912,112 @@ class FamilyReminderOccurrence(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
+
+
+class TrustedContact(Base):
+    """Validated trusted contact linked to an accepted mother-son relationship."""
+
+    __tablename__ = "trusted_contacts"
+    __table_args__ = (
+        Index("ix_trusted_contacts_rel_priority", "relationship_id", "priority"),
+        Index("ix_trusted_contacts_mother", "elderly_user_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    relationship_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("family_relationships.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    elderly_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    created_by_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    contact_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    relationship_label: Mapped[str] = mapped_column(String(64), nullable=False)
+    phone_number: Mapped[str] = mapped_column(String(32), nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    contact_type: Mapped[str] = mapped_column(String(32), nullable=False, default="family")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class HelpRequest(Base):
+    """Explicitly tracked help or emergency assistance request (never fakes call connected)."""
+
+    __tablename__ = "help_requests"
+    __table_args__ = (
+        UniqueConstraint(
+            "elderly_user_id",
+            "idempotency_key",
+            name="uq_help_req_mother_idem",
+        ),
+        Index("ix_help_req_mother_status", "elderly_user_id", "status", "created_at"),
+        Index("ix_help_req_rel", "relationship_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    elderly_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    relationship_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("family_relationships.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    selected_contact_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("trusted_contacts.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    session_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("conversation_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    intent: Mapped[str] = mapped_column(String(40), nullable=False)
+    is_urgent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="help_requested")
+    source_utterance: Mapped[str] = mapped_column(Text, nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    alert_delivery_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="pending_no_push_provider"
+    )
+    confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    cancelled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class EmergencyEvent(Base):
+    """Immutable audit log of state changes for a help or emergency request."""
+
+    __tablename__ = "emergency_events"
+    __table_args__ = (
+        Index("ix_emergency_events_req_created", "help_request_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    help_request_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("help_requests.id", ondelete="CASCADE"), nullable=False
+    )
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )

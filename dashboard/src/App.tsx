@@ -7,6 +7,7 @@ import {
   LogOut,
   MessageSquareText,
   Mic,
+  PhoneCall,
   QrCode,
   Settings,
   ShieldAlert,
@@ -28,6 +29,7 @@ import { ConversationsPage } from "./pages/ConversationsPage";
 import { ActivityPage } from "./pages/ActivityPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { RemindersPage } from "./pages/RemindersPage";
+import { SafetyPage } from "./pages/SafetyPage";
 import { FamilyConnectionPage } from "./pages/FamilyConnectionPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
@@ -38,6 +40,7 @@ type Page =
   | "record"
   | "messages"
   | "reminders"
+  | "safety"
   | "conversations"
   | "activity"
   | "payments"
@@ -218,6 +221,13 @@ export function App() {
             Reminders
           </button>
           <button
+            className={`nav-btn ${page === "safety" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("safety")}
+          >
+            <PhoneCall size={18} aria-hidden="true" />
+            Safety
+          </button>
+          <button
             className={`nav-btn ${page === "conversations" && !showAuthScreen ? "active" : ""}`}
             onClick={() => go("conversations")}
           >
@@ -334,6 +344,10 @@ export function App() {
 
               {page === "reminders" && (
                 <RemindersPage client={client} relationship={primaryRelationship} />
+              )}
+
+              {page === "safety" && (
+                <SafetyPage client={client} relationship={primaryRelationship} />
               )}
 
               {page === "conversations" && (

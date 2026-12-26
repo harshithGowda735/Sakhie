@@ -52,6 +52,7 @@ from app.services.music_action_service import create_music_action
 from app.services.music_intent import build_music_reply, detect_music_intent
 from app.services.travel_intent import build_travel_reply, detect_travel_intent
 from app.services.medicine_intent import build_medicine_reply, detect_medicine_intent
+from app.services.safety_intent import build_safety_reply, detect_safety_intent
 
 logger = get_logger("sakhie.conversation.orchestrator")
 
@@ -252,6 +253,30 @@ class ConversationOrchestrator:
                     extracted_memories_count=0,
                     pending_confirmation_memories=1,
                     confirmation_prompt=pending_row.prompt_text,
+                )
+
+        # 3A. Safety & Emergency Help intent (deterministic false-positive guard).
+        if user_id:
+            safety_intent = detect_safety_intent(transcript)
+            if safety_intent is not None:
+                reply_text = build_safety_reply(safety_intent, language_code)
+                persist_conversation_turn(
+                    db=db,
+                    session=session,
+                    language_code=language_code,
+                    user_text=transcript,
+                    assistant_text=reply_text,
+                    is_mock=is_mock,
+                    idempotency_key=idempotency_key,
+                )
+                return OrchestratedTurnResult(
+                    session_id=session.id,
+                    reply_text=reply_text,
+                    chat_request_id=None,
+                    chat_model="safety-intent-resolver",
+                    retrieved_memory_ids=[],
+                    extracted_memories_count=0,
+                    pending_confirmation_memories=0,
                 )
 
         # 3B. Genuine family voice message check (backend DB is sole source of truth).

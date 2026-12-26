@@ -275,3 +275,41 @@ export interface FamilyReminder {
   updated_at: string;
   upcoming_occurrences: FamilyReminderOccurrence[];
 }
+
+export type ContactType = "family" | "neighbor" | "doctor" | "caregiver" | "other";
+
+export interface TrustedContact {
+  id: string;
+  relationship_id: string;
+  contact_name: string;
+  relationship_label: string;
+  phone_number: string;
+  priority: number;
+  contact_type: ContactType;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmergencyEvent {
+  id: string;
+  help_request_id: string;
+  event_type: string;
+  details: string | null;
+  created_at: string;
+}
+
+export interface HelpRequest {
+  id: string;
+  intent: string;
+  is_urgent: boolean;
+  status: string;
+  source_utterance: string;
+  selected_contact_id: string | null;
+  alert_delivery_status: string;
+  confirmed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+  events: EmergencyEvent[];
+}
