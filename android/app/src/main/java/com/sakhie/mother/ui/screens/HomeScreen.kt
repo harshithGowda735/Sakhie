@@ -53,15 +53,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sakhie.mother.core.EmergencyStrings
 import com.sakhie.mother.core.LocalizedStrings
 import com.sakhie.mother.core.MusicStrings
 import com.sakhie.mother.core.TravelStrings
+import com.sakhie.mother.core.emergencyStringsFor
 import com.sakhie.mother.data.model.SupportedLanguage
 import com.sakhie.mother.data.model.VoiceStatus
 import com.sakhie.mother.music.MusicPlaybackState
+import com.sakhie.mother.ui.components.EmergencyAssistCard
 import com.sakhie.mother.ui.components.MusicPlayerCard
 import com.sakhie.mother.ui.components.TravelActionCard
 import com.sakhie.mother.ui.components.TravelCardState
+import com.sakhie.mother.ui.components.TrustedContactUi
 import com.sakhie.mother.ui.theme.DeepEspresso
 import com.sakhie.mother.ui.theme.ErrorSoft
 import com.sakhie.mother.ui.theme.ListeningBlue
@@ -92,7 +96,13 @@ fun HomeScreen(
     travelStrings: TravelStrings = TravelStrings.forLanguage(SupportedLanguage.ENGLISH),
     onTravelConfirm: () -> Unit = {},
     onTravelReject: () -> Unit = {},
-    onTravelCancel: () -> Unit = {}
+    onTravelCancel: () -> Unit = {},
+    emergencyContacts: List<TrustedContactUi> = emptyList(),
+    emergencyStatus: String? = null,
+    emergencyStrings: EmergencyStrings = emergencyStringsFor("en-IN"),
+    onEmergencyRequestHelp: () -> Unit = {},
+    onEmergencyDialerOpened: (TrustedContactUi) -> Unit = {},
+    onEmergencyCancel: () -> Unit = {}
 ) {
     val buttonColor by animateColorAsState(
         targetValue = when (state.voiceStatus) {
@@ -331,6 +341,19 @@ fun HomeScreen(
                 onConfirm = onTravelConfirm,
                 onReject = onTravelReject,
                 onCancel = onTravelCancel
+            )
+        }
+
+        // Mother-facing emergency assistance card (ACTION_DIAL only — never silently calls)
+        if (emergencyContacts.isNotEmpty() || emergencyStatus != null) {
+            Spacer(modifier = Modifier.height(20.dp))
+            EmergencyAssistCard(
+                strings = emergencyStrings,
+                contacts = emergencyContacts,
+                activeStatus = emergencyStatus,
+                onRequestHelp = onEmergencyRequestHelp,
+                onDialerOpened = onEmergencyDialerOpened,
+                onCancel = onEmergencyCancel
             )
         }
 

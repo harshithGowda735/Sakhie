@@ -39,6 +39,7 @@ These override `BUILD_PLAN.md` wherever OpenAI was listed as a fallback:
   - **Routing Decision (Evidence-Based):** Keep `MAIN_BRAIN=sarvam`, `FALLBACK=groq` (`qwen/qwen3.8-27b`), `SCREEN_AGENT=sarvam`, `USE_OPENAI=no`. Sarvam outperformed Groq on completion reliability (0 vs. 8 HTTP 429s) and matched/beat median latency (290 ms vs. 306 ms) once given the dedicated JSON tool prompt (`backend/app/providers/tool_selection.py`).
   - **Live broken-Sarvam-key fallback test:** Verified standalone (`Sarvam HTTP 403 -> sarvam_auth_error -> groq qwen/qwen3.8-27b, latency_ms=385`). During the back-to-back benchmark burst, the trailing fallback probe hit Groq HTTP 429 (`groq_rate_limited`).
 
+- **Production Hardening (Stage 14):** Security headers middleware added in `backend/app/main.py`; `EmergencyAssistCard` wired into `HomeScreen.kt`; Stage 14 readiness checklist written to `docs/stage14_production_readiness.md`.
 - **Interactive Product Demo (`/demo`, Stage 13):** Isolated, resettable 6-step walkthrough (`DemoPage.tsx`) linking Mother's Android view & Son's Dashboard view with zero backend side effects. See `docs/stage13_demo.md` and `docs/stage13_product_completion_audit.md`.
 - **Near-real-time dashboard updates (Stage 13):** Added 30s background refresh interval in `App.tsx` when signed in.
 
