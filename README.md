@@ -8,7 +8,7 @@ Sakhie gives her a warm, familiar, multilingual voice experience in **Kannada**,
 
 > **Transparency Principle:** Sakhie is always clearly itself—a warm, respectful AI companion. It never impersonates the son, never fabricates his words, and never clones his voice.
 
-> **Repository Status:** The **backend API foundation, Sarvam AI voice pipeline, persistent conversation orchestration, Stage 4A/4A.1 relationship-aware memory & spoken confirmation, Stage 4B genuine son-to-mother voice messaging, and Alembic migrations (`0001`–`0005`)** are implemented and tested (`64/64` pytest tests passing with foreign keys enabled; see [VOICE_MESSAGING.md](VOICE_MESSAGING.md)). The **mother-facing Android app, production authentication / QR pairing, confirmation-gated calling, and family-side interface** are planned next.
+> **Repository Status:** Backend Stages 1–4B (**FastAPI, Sarvam AI voice pipeline, persistent conversation orchestration, relationship-aware memory & spoken confirmation, genuine son-to-mother voice messaging, Alembic migrations `0001`–`0005`**) and **Stage 5A (`android/` mother's Kotlin + Jetpack Compose voice-first app, debug APK built & unit-tested)** are implemented. **Physical-device testing, production authentication / QR pairing, confirmation-gated calling, and the son's web interface** remain planned next.
 
 ---
 
@@ -53,7 +53,7 @@ Sakhie is **not** a generic elderly-care assistant, a medicine-reminder app, a g
 | Mock Mode for running and testing without Sarvam API keys | **Implemented** |
 | Secure son–mother account and device pairing | **Planned** |
 | Delivering genuine messages and voice recordings shared by the son | **Implemented** (backend APIs, storage abstraction & orchestrator; see [VOICE_MESSAGING.md](VOICE_MESSAGING.md)) |
-| Simple mother-facing Android voice interface | **Planned** |
+| Simple mother-facing Android voice interface | **Implemented** (`android/` Kotlin + Compose; debug APK built; physical-device test pending — see [android/README.md](android/README.md)) |
 | Confirmation-gated call initiation to reach the son | **Planned** |
 | Family-side web interface for sharing messages and staying connected | **Planned** |
 

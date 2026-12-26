@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.SakhieMother" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FAF6F0</item>
+        <item name="android:navigationBarColor">#FAF6F0</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
