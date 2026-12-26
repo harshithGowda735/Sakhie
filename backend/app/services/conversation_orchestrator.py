@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.logging import get_logger
-from app.db.models import PendingMemory
+from app.db.models import PendingMemory, User
 from app.providers.sarvam_chat import SarvamChatProvider
+from app.schemas.family_message import FamilyMessageNotification
 from app.services.conversation_context import build_conversation_context
 from app.services.conversation_history import (
     find_turn_by_idempotency_key,
@@ -15,6 +16,12 @@ from app.services.conversation_history import (
     persist_conversation_turn,
     resolve_or_create_session,
 )
+from app.services.family_message_intent import (
+    build_message_available_reply,
+    build_no_message_reply,
+    is_family_message_request,
+)
+from app.services.family_message_service import list_received_messages
 from app.services.memory_confirmation import (
     classify_confirmation_reply,
     confirmation_clarify_reply,
@@ -48,6 +55,7 @@ class OrchestratedTurnResult:
     extracted_memories_count: int
     pending_confirmation_memories: int
     confirmation_prompt: str | None = None
+    family_message: FamilyMessageNotification | None = None
     replayed: bool = False
 
 
@@ -199,6 +207,68 @@ class ConversationOrchestrator:
                     extracted_memories_count=0,
                     pending_confirmation_memories=1,
                     confirmation_prompt=pending_row.prompt_text,
+                )
+
+        # 3B. Genuine family voice message check (backend DB is sole source of truth).
+        if user_id:
+            known_son_mems = retrieve_relevant_memories(
+                db=db, user_id=user_id, query="son name", limit=2
+            )
+            known_son_name = next(
+                (m.value for m in known_son_mems if m.key == "son_name"), None
+            )
+            if is_family_message_request(transcript, known_son_name=known_son_name):
+                unread_msgs, _total, unread_count = list_received_messages(
+                    db=db,
+                    recipient_user_id=user_id,
+                    unread_only=True,
+                    limit=1,
+                    offset=0,
+                )
+                if unread_msgs:
+                    latest = unread_msgs[0]
+                    sender = db.get(User, latest.sender_user_id)
+                    sender_name = known_son_name or (sender.name if sender else None)
+                    reply_text = build_message_available_reply(
+                        sender_name=sender_name,
+                        unread_count=unread_count,
+                        language_code=language_code,
+                    )
+                    fm_note = FamilyMessageNotification(
+                        available=True,
+                        unread_count=unread_count,
+                        message_id=latest.id,
+                        sender_user_id=latest.sender_user_id,
+                        sender_name=sender_name,
+                        audio_endpoint=f"/api/v1/family/messages/{latest.id}/audio",
+                        duration_seconds=latest.duration_seconds,
+                        status=latest.status,  # type: ignore[arg-type]
+                    )
+                else:
+                    reply_text = build_no_message_reply(language_code=language_code)
+                    fm_note = FamilyMessageNotification(
+                        available=False,
+                        unread_count=0,
+                    )
+
+                persist_conversation_turn(
+                    db=db,
+                    session=session,
+                    language_code=language_code,
+                    user_text=transcript,
+                    assistant_text=reply_text,
+                    is_mock=is_mock,
+                    idempotency_key=idempotency_key,
+                )
+                return OrchestratedTurnResult(
+                    session_id=session.id,
+                    reply_text=reply_text,
+                    chat_request_id=None,
+                    chat_model="family-message-resolver",
+                    retrieved_memory_ids=[],
+                    extracted_memories_count=0,
+                    pending_confirmation_memories=0,
+                    family_message=fm_note,
                 )
 
         # 4. Load bounded recent conversation history.

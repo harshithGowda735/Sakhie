@@ -1,6 +1,6 @@
 # Sakhie — Request & Execution Pipelines
 
-> **Status:** Backend voice-turn pipeline (`POST /api/v1/voice/audio-turn`: audio validation → Sarvam STT → `ConversationOrchestrator` [session resolution, idempotency, spoken yes/no confirmation resolver, bounded history, confirmed relationship memory retrieval, Sarvam Chat, safe extraction + pending confirmation queue, atomic persistence] → Sarvam TTS → base64 WAV response) is **implemented and tested** (`60/60` pytest tests passing; see [MEMORY.md](MEMORY.md)). Phone-call execution, genuine son-shared voice messages, and family-side UI remain **planned**.
+> **Status:** Backend voice-turn pipeline (`POST /api/v1/voice/audio-turn`: audio validation → Sarvam STT → `ConversationOrchestrator` [session resolution, idempotency, spoken yes/no confirmation resolver, genuine family voice message check, bounded history, confirmed relationship memory retrieval, Sarvam Chat, safe extraction + pending confirmation queue, atomic persistence] → Sarvam TTS → base64 WAV response + optional `family_message` reference) is **implemented and tested** (`64/64` pytest tests passing; see [MEMORY.md](MEMORY.md) and [VOICE_MESSAGING.md](VOICE_MESSAGING.md)). Phone-call execution and client UIs remain **planned**.
 
 This document traces how voice requests, reminders, safety checks, and family-scheduled tasks move through **Sakhie**. It aligns with the components and boundaries defined in [ARCHITECTURE.md](ARCHITECTURE.md) and [README.md](README.md).
 

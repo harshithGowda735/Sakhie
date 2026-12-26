@@ -32,8 +32,12 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sakhie}:${POSTGRES_PASSWORD:-sakhie_dev_password}@db:5432/${POSTGRES_DB:-sakhie}
       SAKHIE_MOCK_MODE: ${SAKHIE_MOCK_MODE:-true}
+      VOICE_MESSAGE_STORAGE_DIR: /var/lib/sakhie/family_audio
+    volumes:
+      - sakhie_audio:/var/lib/sakhie/family_audio
     ports:
       - "8000:8000"
 
 volumes:
   sakhie_pgdata:
+  sakhie_audio:

@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.family_message import FamilyMessageNotification
+
 SupportedLanguage = Literal["hi-IN", "kn-IN", "en-IN"]
 LanguageHint = Literal["hi-IN", "kn-IN", "en-IN", "unknown"]
 
@@ -82,6 +84,13 @@ class VoiceAudioTurnResponse(BaseModel):
     audio_base64: str = Field(description="Base64-encoded WAV audio response.")
     audio_format: str = Field(default="wav", description="Audio container format.")
     providers: VoicePipelineMetadata
+    family_message: FamilyMessageNotification | None = Field(
+        default=None,
+        description=(
+            "Present when the user asks about family voice messages. "
+            "Keeps Sakhie's TTS announcement strictly separate from the son's original recording."
+        ),
+    )
     is_mock: bool = Field(
         description="False for live Sarvam AI calls; True for local Mock Mode."
     )

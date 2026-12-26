@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     memory_auto_extract_enabled: bool = Field(default=True)
     memory_min_confidence: float = Field(default=0.75, ge=0.0, le=1.0)
 
+    voice_message_storage_dir: str = Field(default="./data/family_audio")
+    voice_message_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+    voice_message_max_duration_seconds: float = Field(default=120.0, gt=0.0, le=300.0)
+
     @field_validator("database_url")
     @classmethod
     def validate_database_url(cls, value: str) -> str:

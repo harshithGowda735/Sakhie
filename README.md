@@ -8,7 +8,7 @@ Sakhie gives her a warm, familiar, multilingual voice experience in **Kannada**,
 
 > **Transparency Principle:** Sakhie is always clearly itself—a warm, respectful AI companion. It never impersonates the son, never fabricates his words, and never clones his voice.
 
-> **Repository Status:** The **backend API foundation, Sarvam AI voice pipeline, persistent conversation orchestration, Stage 4A/4A.1 relationship-aware memory & spoken confirmation workflow, safe dev user provisioning, and Alembic migrations (`0001`–`0004`)** are implemented and tested (`60/60` pytest tests passing with foreign keys enabled; live Kannada two-sentence extraction and cross-session recall verified on Docker Compose with PostgreSQL). The **mother-facing Android app, secure son–mother pairing, genuine voice-message sharing, confirmation-gated calling, and family-side interface** are planned next.
+> **Repository Status:** The **backend API foundation, Sarvam AI voice pipeline, persistent conversation orchestration, Stage 4A/4A.1 relationship-aware memory & spoken confirmation, Stage 4B genuine son-to-mother voice messaging, and Alembic migrations (`0001`–`0005`)** are implemented and tested (`64/64` pytest tests passing with foreign keys enabled; see [VOICE_MESSAGING.md](VOICE_MESSAGING.md)). The **mother-facing Android app, production authentication / QR pairing, confirmation-gated calling, and family-side interface** are planned next.
 
 ---
 
@@ -52,7 +52,7 @@ Sakhie is **not** a generic elderly-care assistant, a medicine-reminder app, a g
 | Structured personal memory (people, preferences, routines, important facts) with consent and soft deletion | **Implemented** (backend APIs & deterministic extraction) |
 | Mock Mode for running and testing without Sarvam API keys | **Implemented** |
 | Secure son–mother account and device pairing | **Planned** |
-| Delivering genuine messages and voice recordings shared by the son | **Planned** |
+| Delivering genuine messages and voice recordings shared by the son | **Implemented** (backend APIs, storage abstraction & orchestrator; see [VOICE_MESSAGING.md](VOICE_MESSAGING.md)) |
 | Simple mother-facing Android voice interface | **Planned** |
 | Confirmation-gated call initiation to reach the son | **Planned** |
 | Family-side web interface for sharing messages and staying connected | **Planned** |
@@ -313,7 +313,7 @@ All tests use mocked Sarvam HTTP responses and isolated SQLite databases—no li
 ## Testing and Verification
 
 Verified against the current Stage 3 codebase:
-- **Automated suite (`pytest -v`):** **60 passed, 1 warning in 5.32s** with SQLite `PRAGMA foreign_keys=ON` (includes Stage 4A.1 two-sentence pronoun extraction, KN/HI/EN spoken yes/no confirmation, unrelated yes/no safety, expiration, idempotency, and dev vs. production user provisioning).
+- **Automated suite (`pytest -v`):** **64 passed, 1 warning in 7.54s** with SQLite `PRAGMA foreign_keys=ON` (includes Stage 4B genuine voice messaging, magic-byte validation, ownership isolation, lifecycle, storage path-traversal protection, and KN/HI/EN message-check orchestration).
 - **Alembic migrations (clean SQLite):** `upgrade head` → `downgrade 0001_stage1_foundation` → `upgrade head` all exited `0`.
 - **Docker Compose & PostgreSQL migration:** `sakhie-backend` rebuilt cleanly with Alembic; `alembic upgrade head` migrated `sakhie-db` from `0001_stage1_foundation` to `0002_stage3_orchestration_memory`; `GET /health` returned `"status": "ok"`, `"database": "connected"`.
 - **Live Sarvam Kannada round-trip:** Previously verified end-to-end on Docker Compose with `saaras:v4`, `sarvam-105b-conversations`, and `bulbul:v3` (`speaker=rupali`, `24000 Hz`). Hindi and English TTS defaults on `bulbul:v3` remain unverified against the live API.
@@ -346,7 +346,8 @@ Verified against the current Stage 3 codebase:
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture and component boundaries.
 - [PIPELINE.md](PIPELINE.md) — Voice request and execution pipelines.
-- [MEMORY.md](MEMORY.md) — Stage 3 conversation orchestration, personal memory, consent, and migrations.
+- [MEMORY.md](MEMORY.md) — Stage 3/4A/4A.1 conversation orchestration, personal memory, confirmation, consent, and migrations.
+- [VOICE_MESSAGING.md](VOICE_MESSAGING.md) — Stage 4B genuine son-to-mother voice messaging, storage abstraction, and playback lifecycle.
 - [SARVAM.md](SARVAM.md) — Sarvam AI STT/Chat/TTS integration, configuration, error handling, and Mock Mode.
 - [BUILD_PLAN.md](BUILD_PLAN.md) — Earlier stage-by-stage implementation plan (may lag behind Stage 3 completion status).
 - [AGENTS.md](AGENTS.md) — Planned agent definitions and safety boundaries.

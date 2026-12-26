@@ -287,3 +287,55 @@ class PendingMemory(Base):
     resolved_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+
+class FamilyVoiceMessage(Base):
+    """Genuine voice recording sent from a son (caregiver) to his mother (elderly user)."""
+
+    __tablename__ = "family_voice_messages"
+    __table_args__ = (
+        UniqueConstraint(
+            "sender_user_id",
+            "idempotency_key",
+            name="uq_family_voice_msg_sender_idem",
+        ),
+        Index(
+            "ix_family_voice_msg_recipient_status_created",
+            "recipient_user_id",
+            "status",
+            "created_at",
+        ),
+        Index(
+            "ix_family_voice_msg_relationship_created",
+            "relationship_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    relationship_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("family_relationships.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    sender_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    recipient_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="sent")
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    delivered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    played_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )

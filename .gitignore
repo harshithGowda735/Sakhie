@@ -18,6 +18,10 @@ htmlcov/
 *.sqlite
 *.sqlite3
 
+# Local uploaded family audio recordings
+data/
+backend/data/
+
 # IDEs & OS
 .vscode/
 .idea/

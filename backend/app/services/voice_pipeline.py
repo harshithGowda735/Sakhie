@@ -94,6 +94,7 @@ async def run_audio_voice_turn(
                 chat=ProviderStepMetadata(provider="mock", model="mock-chat"),
                 tts=ProviderStepMetadata(provider="mock", model="mock-tts"),
             ),
+            family_message=turn.family_message,
             is_mock=True,
             notice=(
                 "Mock mode active: no real Sarvam AI STT, chat, or TTS call occurred. "
@@ -170,6 +171,7 @@ async def run_audio_voice_turn(
                     speaker=tts_result.speaker,
                 ),
             ),
+            family_message=turn.family_message,
             is_mock=False,
             notice="Processed via live Sarvam AI STT, chat completions, and TTS.",
         )
