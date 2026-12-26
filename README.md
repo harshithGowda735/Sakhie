@@ -32,20 +32,20 @@ The mother speaks into her **Android app** (no email or password required to onb
 
 ## Key Features
 
-| Feature | Status | Notes |
-|---|---|---|
-| **Voice-first AI (`en-IN`, `kn-IN`, `hi-IN`)** | **Live & Verified** | Sarvam `saaras:v4` STT → `sarvam-105b-conversations` → `bulbul:v3` TTS (`rupali` live-verified for Kannada at 24 kHz) |
-| **Provider Fallback Routing** | **Live & Verified** | `MAIN_BRAIN=sarvam`, `FALLBACK=groq` (`qwen/qwen3.8-27b`, text reasoning only), `SCREEN_AGENT=sarvam`, `USE_OPENAI=no` |
-| **Passwordless Mother Onboarding** | **Live & Verified** | Single-use expiring QR code & manual connection code (`POST /api/v1/pairing/onboard`); concurrent replay race verified `[201, 409]` |
-| **Consent-Gated Family Dashboard** | **Implemented & Tested** | `Today`, `Connection`, `Record`, `Voice Notes`, `Reminders`, `Chats`, `Activity`, `Safety`, `Payments`, `Settings`, `/demo` |
-| **Genuine Son-to-Mother Voice Notes** | **Implemented & Tested** | Real audio recordings stored & played as-is — never voice-cloned or fabricated |
-| **Son-Managed Reminders** | **Live & Verified** | Natural spoken delivery (blocks creator-leaking phrasing like *"your son created"*) |
-| **Music Search & Controls** | **Implemented & Tested** | Media3/ExoPlayer local playback + `MusicPlayerCard` on `HomeScreen.kt` |
-| **Emergency Assistance** | **Implemented & Tested** | Trusted contacts CRUD + `EmergencyAssistCard` wired into `HomeScreen.kt` using `ACTION_DIAL` (never silently places calls) |
-| **Payment Safety** | **Implemented & Tested** | Deterministic EN/HI/KN detector blocks financial commands before the LLM and logs `pending_review` only |
-| **Interactive Product Demo (`/demo`)** | **Implemented & Tested** | Public, isolated 6-step walkthrough with zero backend side effects |
-| **Live Auto/Cab Fares (ONDC/Beckn)** | **External Dependency** | `BecknMobilityProvider` adapter ready; awaits BAP onboarding & signing keys (never fakes prices) |
-| **Push Notifications (FCM/APNs)** | **External Dependency** | Honestly reports `pending_no_push_provider` until provider credentials are configured |
+| Feature | Notes |
+|---|---|
+| **Voice-first AI (`en-IN`, `kn-IN`, `hi-IN`)** | Sarvam `saaras:v4` STT → `sarvam-105b-conversations` → `bulbul:v3` TTS (`rupali` live-verified for Kannada at 24 kHz) |
+| **Provider Fallback Routing** | `MAIN_BRAIN=sarvam`, `FALLBACK=groq` (`qwen/qwen3.8-27b`, text reasoning only), `SCREEN_AGENT=sarvam`, `USE_OPENAI=no` |
+| **Passwordless Mother Onboarding** | Single-use expiring QR code & manual connection code (`POST /api/v1/pairing/onboard`); concurrent replay race verified `[201, 409]` |
+| **Consent-Gated Family Dashboard** | `Today`, `Connection`, `Record`, `Voice Notes`, `Reminders`, `Chats`, `Activity`, `Safety`, `Payments`, `Settings`, `/demo` |
+| **Genuine Son-to-Mother Voice Notes** | Real audio recordings stored & played as-is — never voice-cloned or fabricated |
+| **Son-Managed Reminders** | Natural spoken delivery (blocks creator-leaking phrasing like *"your son created"*) |
+| **Music Search & Controls** | Media3/ExoPlayer local playback + `MusicPlayerCard` on `HomeScreen.kt` |
+| **Emergency Assistance** | Trusted contacts CRUD + `EmergencyAssistCard` wired into `HomeScreen.kt` using `ACTION_DIAL` (never silently places calls) |
+| **Payment Safety** | Deterministic EN/HI/KN detector blocks financial commands before the LLM and logs `pending_review` only |
+| **Interactive Product Demo (`/demo`)** | Public, isolated 6-step walkthrough with zero backend side effects |
+| **Live Auto/Cab Fares (ONDC/Beckn)** | `BecknMobilityProvider` adapter ready; awaits BAP onboarding & signing keys (never fakes prices) |
+| **Push Notifications (FCM/APNs)** | Honestly reports `pending_no_push_provider` until provider credentials are configured |
 
 ---
 
