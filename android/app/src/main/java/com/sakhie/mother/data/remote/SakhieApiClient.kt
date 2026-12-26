@@ -6,7 +6,12 @@ import com.sakhie.mother.data.model.FamilyMessagesPage
 import com.sakhie.mother.data.model.SakhieError
 import com.sakhie.mother.data.model.VoiceTurnResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Response
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -18,6 +23,8 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class SakhieApiClient(
     private val baseUrlProvider: () -> String,
@@ -110,7 +117,7 @@ class SakhieApiClient(
             .get()
             .build()
 
-        execute(req) { body ->
+        execute(req, retryOnceOnTransient = true) { body ->
             val json = JSONObject(body)
             val arr = json.optJSONArray("items")
             val items = mutableListOf<FamilyMessageItem>()
@@ -194,20 +201,62 @@ class SakhieApiClient(
         )
     }
 
-    private fun <T> execute(request: Request, parser: (String) -> T): T {
-        try {
-            client.newCall(request).execute().use { resp ->
-                val bodyStr = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) {
+    private suspend fun awaitResponse(request: Request): Response =
+        suspendCancellableCoroutine { cont ->
+            val call = client.newCall(request)
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (!cont.isCancelled) cont.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    if (cont.isCancelled) {
+                        response.close()
+                    } else {
+                        cont.resume(response)
+                    }
+                }
+            })
+        }
+
+    private suspend fun <T> execute(
+        request: Request,
+        retryOnceOnTransient: Boolean = false,
+        parser: (String) -> T
+    ): T {
+        val maxAttempts = if (retryOnceOnTransient) 2 else 1
+        var lastError: Exception? = null
+        for (attempt in 1..maxAttempts) {
+            try {
+                awaitResponse(request).use { resp ->
+                    val bodyStr = resp.body?.string().orEmpty()
+                    if (resp.isSuccessful) {
+                        return parser(bodyStr)
+                    }
+                    if (retryOnceOnTransient && attempt < maxAttempts && resp.code in setOf(502, 503, 504)) {
+                        lastError = mapHttpError(resp.code, bodyStr)
+                        delay(250)
+                        return@use
+                    }
                     throw mapHttpError(resp.code, bodyStr)
                 }
-                return parser(bodyStr)
+            } catch (e: SakhieError) {
+                throw e
+            } catch (e: Exception) {
+                val mapped = mapException(e)
+                if (retryOnceOnTransient && attempt < maxAttempts && e is IOException) {
+                    lastError = mapped
+                    delay(250)
+                    continue
+                }
+                throw mapped
             }
-        } catch (e: SakhieError) {
-            throw e
-        } catch (e: Exception) {
-            throw mapException(e)
         }
+        throw (lastError as? SakhieError) ?: SakhieError(
+            SakhieError.ErrorKind.SERVER_ERROR,
+            "Request failed"
+        )
     }
 
     private fun mapHttpError(code: Int, body: String): SakhieError {

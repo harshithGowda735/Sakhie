@@ -25,11 +25,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -44,6 +44,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -76,7 +81,7 @@ fun HomeScreen(
             VoiceStatus.RECORDING -> ListeningBlue
             VoiceStatus.PROCESSING -> WarmMuted
             VoiceStatus.PLAYING -> SageGreen
-            VoiceStatus.IDLE, VoiceStatus.ERROR -> Terracotta
+            VoiceStatus.IDLE, VoiceStatus.INTERRUPTED, VoiceStatus.ERROR -> Terracotta
         },
         label = "talk_button_color"
     )
@@ -165,12 +170,25 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(34.dp))
 
+        val statusLabel = when (state.voiceStatus) {
+            VoiceStatus.IDLE -> strings.tapToTalk
+            VoiceStatus.RECORDING -> "${strings.listening}  •  ${strings.tapToStop}"
+            VoiceStatus.PROCESSING -> strings.thinking
+            VoiceStatus.PLAYING -> strings.speaking
+            VoiceStatus.INTERRUPTED -> strings.interrupted
+            VoiceStatus.ERROR -> strings.tapToTalk
+        }
         // Extremely large primary voice button
         Box(
             modifier = Modifier
                 .size(220.dp)
                 .scale(activeScale)
                 .background(buttonColor, CircleShape)
+                .semantics {
+                    role = Role.Button
+                    contentDescription = statusLabel
+                    stateDescription = statusLabel
+                }
                 .clickable(enabled = state.voiceStatus != VoiceStatus.PROCESSING) {
                     onTalkClick()
                 },
@@ -184,19 +202,19 @@ fun HomeScreen(
                 )
                 VoiceStatus.RECORDING -> Icon(
                     imageVector = Icons.Rounded.GraphicEq,
-                    contentDescription = strings.listening,
+                    contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(92.dp)
                 )
                 VoiceStatus.PLAYING -> Icon(
-                    imageVector = Icons.Rounded.VolumeUp,
-                    contentDescription = strings.speaking,
+                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(86.dp)
                 )
-                VoiceStatus.IDLE, VoiceStatus.ERROR -> Icon(
+                VoiceStatus.IDLE, VoiceStatus.INTERRUPTED, VoiceStatus.ERROR -> Icon(
                     imageVector = Icons.Rounded.Mic,
-                    contentDescription = strings.tapToTalk,
+                    contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(92.dp)
                 )
@@ -205,13 +223,6 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(22.dp))
 
-        val statusLabel = when (state.voiceStatus) {
-            VoiceStatus.IDLE -> strings.tapToTalk
-            VoiceStatus.RECORDING -> "${strings.listening}  •  ${strings.tapToStop}"
-            VoiceStatus.PROCESSING -> strings.thinking
-            VoiceStatus.PLAYING -> strings.speaking
-            VoiceStatus.ERROR -> strings.tapToTalk
-        }
         Text(
             text = statusLabel,
             style = MaterialTheme.typography.headlineMedium,

@@ -130,6 +130,7 @@ fun MessagesScreen(
                     items(state.messages, key = { it.id }) { item ->
                         MessageCard(
                             item = item,
+                            isDownloading = state.downloadingMessageId == item.id,
                             isPlaying = state.playingMessageId == item.id,
                             strings = strings,
                             onPlayClick = { onPlayMessage(item) }
@@ -144,6 +145,7 @@ fun MessagesScreen(
 @Composable
 private fun MessageCard(
     item: FamilyMessageItem,
+    isDownloading: Boolean,
     isPlaying: Boolean,
     strings: LocalizedStrings,
     onPlayClick: () -> Unit
@@ -181,7 +183,7 @@ private fun MessageCard(
                 }
                 item.durationSeconds?.let { sec ->
                     Text(
-                        text = "${sec.roundToInt().coerceAtLeast(1)} s",
+                        text = "${sec.roundToInt().coerceAtLeast(1)} ${strings.secondsUnit}",
                         style = MaterialTheme.typography.titleMedium,
                         color = WarmMuted
                     )
@@ -201,6 +203,7 @@ private fun MessageCard(
                 else -> Icons.Rounded.PlayArrow
             }
             val btnLabel = when {
+                isDownloading -> strings.downloadingAudio
                 isPlaying -> strings.actionStop
                 item.isPlayed -> strings.actionReplay
                 else -> strings.actionPlay
@@ -208,13 +211,22 @@ private fun MessageCard(
 
             Button(
                 onClick = onPlayClick,
+                enabled = !isDownloading,
                 colors = ButtonDefaults.buttonColors(containerColor = btnColor),
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
             ) {
-                Icon(btnIcon, contentDescription = null, modifier = Modifier.size(30.dp), tint = Color.White)
+                if (isDownloading) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 3.dp,
+                        modifier = Modifier.size(26.dp)
+                    )
+                } else {
+                    Icon(btnIcon, contentDescription = null, modifier = Modifier.size(30.dp), tint = Color.White)
+                }
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(btnLabel, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }

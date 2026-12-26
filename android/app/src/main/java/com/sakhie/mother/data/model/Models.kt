@@ -62,6 +62,7 @@ enum class VoiceStatus {
     RECORDING,
     PROCESSING,
     PLAYING,
+    INTERRUPTED,
     ERROR
 }
 

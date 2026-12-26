@@ -3,9 +3,10 @@ package com.sakhie.mother.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.sakhie.mother.audio.AudioPlayer
-import com.sakhie.mother.audio.AudioRecorder
+import com.sakhie.mother.audio.VoicePlayer
+import com.sakhie.mother.audio.VoiceRecorder
 import com.sakhie.mother.core.AppStrings
+import com.sakhie.mother.data.local.LanguagePreferences
 import com.sakhie.mother.data.local.PreferencesStore
 import com.sakhie.mother.data.model.FamilyMessageItem
 import com.sakhie.mother.data.model.SakhieError
@@ -13,6 +14,7 @@ import com.sakhie.mother.data.model.SupportedLanguage
 import com.sakhie.mother.data.model.VoiceStatus
 import com.sakhie.mother.data.repository.SakhieRepository
 import com.sakhie.mother.ui.navigation.Screen
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,14 +34,15 @@ data class MainUiState(
     val unreadCount: Int = 0,
     val isLoadingMessages: Boolean = false,
     val messagesError: String? = null,
+    val downloadingMessageId: String? = null,
     val playingMessageId: String? = null
 )
 
 class MainViewModel(
     private val repository: SakhieRepository,
-    private val preferencesStore: PreferencesStore,
-    private val audioRecorder: AudioRecorder,
-    private val audioPlayer: AudioPlayer
+    private val preferencesStore: LanguagePreferences,
+    private val audioRecorder: VoiceRecorder,
+    private val audioPlayer: VoicePlayer
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -49,6 +52,9 @@ class MainViewModel(
 
     private var activeSessionId: String? = null
     private var lastTapMs: Long = 0L
+    private var requestGeneration: Long = 0L
+    private var activeTurnJob: Job? = null
+    private var activeDownloadJob: Job? = null
 
     init {
         refreshMessages()
@@ -89,14 +95,13 @@ class MainViewModel(
         }
     }
 
-    fun onTalkButtonTapped() {
-        val now = System.currentTimeMillis()
+    fun onTalkButtonTapped(nowMs: Long = System.currentTimeMillis()) {
         // Debounce accidental rapid taps by elderly users.
-        if (now - lastTapMs < 450L) return
-        lastTapMs = now
+        if (nowMs - lastTapMs < 450L) return
+        lastTapMs = nowMs
 
         when (_uiState.value.voiceStatus) {
-            VoiceStatus.IDLE, VoiceStatus.ERROR -> startRecording()
+            VoiceStatus.IDLE, VoiceStatus.INTERRUPTED, VoiceStatus.ERROR -> startRecording()
             VoiceStatus.RECORDING -> stopRecordingAndSend()
             VoiceStatus.PLAYING -> stopAllPlayback()
             VoiceStatus.PROCESSING -> Unit
@@ -104,10 +109,12 @@ class MainViewModel(
     }
 
     private fun startRecording() {
+        invalidateInFlightWork()
         audioPlayer.stop()
         _uiState.update {
             it.copy(
                 playingMessageId = null,
+                downloadingMessageId = null,
                 errorMessage = null,
                 needsMicPermission = false
             )
@@ -149,16 +156,20 @@ class MainViewModel(
             return
         }
 
+        val myGen = ++requestGeneration
         _uiState.update { it.copy(voiceStatus = VoiceStatus.PROCESSING, errorMessage = null) }
         val lang = _uiState.value.selectedLanguage
 
-        viewModelScope.launch {
+        activeTurnJob = viewModelScope.launch {
             try {
                 val result = repository.sendVoiceTurn(
                     wavBytes = wavBytes,
                     language = lang,
                     sessionId = activeSessionId
                 )
+                // Suppress stale responses if user cancelled/backgrounded/started a new turn.
+                if (myGen != requestGeneration) return@launch
+
                 activeSessionId = result.sessionId
                 _uiState.update {
                     it.copy(
@@ -170,8 +181,6 @@ class MainViewModel(
                     )
                 }
 
-                // Play Sakhie's TTS response first. If a genuine son message is available,
-                // keep it strictly separate: automatically play the original recording after.
                 val pendingSonMsg = result.familyMessage?.takeIf {
                     it.available && !it.messageId.isNullOrBlank() && !it.audioEndpoint.isNullOrBlank()
                 }
@@ -181,18 +190,27 @@ class MainViewModel(
                     extension = "wav",
                     onCompleted = {
                         viewModelScope.launch {
+                            if (myGen != requestGeneration) return@launch
                             if (pendingSonMsg != null && pendingSonMsg.messageId != null && pendingSonMsg.audioEndpoint != null) {
                                 playFamilyMessageByEndpoint(
                                     messageId = pendingSonMsg.messageId,
-                                    audioEndpoint = pendingSonMsg.audioEndpoint
+                                    audioEndpoint = pendingSonMsg.audioEndpoint,
+                                    generation = myGen
                                 )
                             } else {
                                 _uiState.update { it.copy(voiceStatus = VoiceStatus.IDLE) }
                             }
                         }
                     },
+                    onInterrupted = {
+                        viewModelScope.launch {
+                            if (myGen != requestGeneration) return@launch
+                            _uiState.update { it.copy(voiceStatus = VoiceStatus.INTERRUPTED) }
+                        }
+                    },
                     onError = { err ->
                         viewModelScope.launch {
+                            if (myGen != requestGeneration) return@launch
                             _uiState.update {
                                 it.copy(
                                     voiceStatus = VoiceStatus.ERROR,
@@ -203,6 +221,7 @@ class MainViewModel(
                     }
                 )
             } catch (e: SakhieError) {
+                if (myGen != requestGeneration) return@launch
                 _uiState.update {
                     it.copy(
                         voiceStatus = VoiceStatus.ERROR,
@@ -210,6 +229,7 @@ class MainViewModel(
                     )
                 }
             } catch (_: Exception) {
+                if (myGen != requestGeneration) return@launch
                 _uiState.update {
                     it.copy(
                         voiceStatus = VoiceStatus.ERROR,
@@ -253,59 +273,96 @@ class MainViewModel(
     }
 
     fun onPlayMessageClicked(item: FamilyMessageItem) {
+        // Prevent duplicate downloads while already fetching this message.
+        if (_uiState.value.downloadingMessageId == item.id) return
         if (_uiState.value.playingMessageId == item.id) {
             stopAllPlayback()
             return
         }
-        viewModelScope.launch {
-            playFamilyMessageByEndpoint(item.id, item.audioEndpoint, item.contentType)
+        invalidateInFlightWork()
+        val myGen = ++requestGeneration
+        activeDownloadJob = viewModelScope.launch {
+            playFamilyMessageByEndpoint(
+                messageId = item.id,
+                audioEndpoint = item.audioEndpoint,
+                contentType = item.contentType,
+                generation = myGen
+            )
         }
     }
 
     private suspend fun playFamilyMessageByEndpoint(
         messageId: String,
         audioEndpoint: String,
-        contentType: String = "audio/wav"
+        contentType: String = "audio/wav",
+        generation: Long
     ) {
         val lang = _uiState.value.selectedLanguage
         cancelRecording()
         audioPlayer.stop()
         _uiState.update {
             it.copy(
-                playingMessageId = messageId,
-                voiceStatus = VoiceStatus.PLAYING,
+                downloadingMessageId = messageId,
+                playingMessageId = null,
+                voiceStatus = VoiceStatus.PROCESSING,
                 errorMessage = null,
                 messagesError = null
             )
         }
         try {
             val bytes = repository.fetchFamilyMessageAudio(audioEndpoint)
+            if (generation != requestGeneration) return
+
+            _uiState.update {
+                it.copy(
+                    downloadingMessageId = null,
+                    playingMessageId = messageId,
+                    voiceStatus = VoiceStatus.PLAYING
+                )
+            }
             val ext = extensionForContentType(contentType)
             audioPlayer.playBytes(
                 audioBytes = bytes,
                 extension = ext,
                 onCompleted = {
                     viewModelScope.launch {
+                        if (generation != requestGeneration) return@launch
                         // Acknowledge played ONLY after genuine completion of playback.
                         try {
                             repository.markMessagePlayed(messageId)
                         } catch (_: Exception) {
-                            // Keep UI responsive; next refresh reconciles state.
                         }
                         _uiState.update {
                             it.copy(
                                 playingMessageId = null,
+                                downloadingMessageId = null,
                                 voiceStatus = VoiceStatus.IDLE
                             )
                         }
                         refreshMessages()
                     }
                 },
-                onError = { err ->
+                onInterrupted = {
                     viewModelScope.launch {
+                        if (generation != requestGeneration) return@launch
+                        // Interrupted playback MUST NOT mark the message as played.
                         _uiState.update {
                             it.copy(
                                 playingMessageId = null,
+                                downloadingMessageId = null,
+                                voiceStatus = VoiceStatus.INTERRUPTED
+                            )
+                        }
+                    }
+                },
+                onError = { err ->
+                    viewModelScope.launch {
+                        if (generation != requestGeneration) return@launch
+                        // Failed playback MUST NOT mark the message as played.
+                        _uiState.update {
+                            it.copy(
+                                playingMessageId = null,
+                                downloadingMessageId = null,
                                 voiceStatus = VoiceStatus.ERROR,
                                 messagesError = AppStrings.messageForError(err.kind, lang),
                                 errorMessage = AppStrings.messageForError(err.kind, lang)
@@ -315,9 +372,11 @@ class MainViewModel(
                 }
             )
         } catch (e: SakhieError) {
+            if (generation != requestGeneration) return
             _uiState.update {
                 it.copy(
                     playingMessageId = null,
+                    downloadingMessageId = null,
                     voiceStatus = VoiceStatus.ERROR,
                     messagesError = AppStrings.messageForError(e.kind, lang),
                     errorMessage = AppStrings.messageForError(e.kind, lang)
@@ -327,18 +386,45 @@ class MainViewModel(
     }
 
     fun stopAllPlayback() {
+        invalidateInFlightWork()
         audioPlayer.stop()
         _uiState.update {
             it.copy(
                 playingMessageId = null,
-                voiceStatus = if (it.voiceStatus == VoiceStatus.PLAYING) VoiceStatus.IDLE else it.voiceStatus
+                downloadingMessageId = null,
+                voiceStatus = if (it.voiceStatus == VoiceStatus.PLAYING || it.voiceStatus == VoiceStatus.PROCESSING) {
+                    VoiceStatus.IDLE
+                } else {
+                    it.voiceStatus
+                }
             )
         }
     }
 
     fun onAppBackgrounded() {
+        val wasActive = _uiState.value.voiceStatus in setOf(
+            VoiceStatus.RECORDING,
+            VoiceStatus.PROCESSING,
+            VoiceStatus.PLAYING
+        )
+        invalidateInFlightWork()
         cancelRecording()
-        stopAllPlayback()
+        audioPlayer.stop()
+        _uiState.update {
+            it.copy(
+                playingMessageId = null,
+                downloadingMessageId = null,
+                voiceStatus = if (wasActive) VoiceStatus.INTERRUPTED else it.voiceStatus
+            )
+        }
+    }
+
+    private fun invalidateInFlightWork() {
+        requestGeneration++
+        activeTurnJob?.cancel()
+        activeTurnJob = null
+        activeDownloadJob?.cancel()
+        activeDownloadJob = null
     }
 
     private fun cancelRecording() {
@@ -358,6 +444,7 @@ class MainViewModel(
     }
 
     override fun onCleared() {
+        invalidateInFlightWork()
         audioRecorder.cancel()
         audioPlayer.stop()
         super.onCleared()
@@ -366,8 +453,8 @@ class MainViewModel(
     class Factory(
         private val repository: SakhieRepository,
         private val preferencesStore: PreferencesStore,
-        private val audioRecorder: AudioRecorder,
-        private val audioPlayer: AudioPlayer
+        private val audioRecorder: VoiceRecorder,
+        private val audioPlayer: VoicePlayer
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

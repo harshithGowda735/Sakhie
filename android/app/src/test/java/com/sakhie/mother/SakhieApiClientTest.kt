@@ -2,7 +2,7 @@ package com.sakhie.mother
 
 import com.sakhie.mother.data.model.SakhieError
 import com.sakhie.mother.data.remote.SakhieApiClient
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
@@ -35,13 +35,13 @@ class SakhieApiClientTest {
     }
 
     @Test
-    fun `checkHealth returns true on 200 and false on 500`() = runTest {
+    fun `checkHealth returns true on 200 and false on 500`() = runBlocking<Unit> {
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"status":"ok"}"""))
         assertTrue(client.checkHealth())
     }
 
     @Test
-    fun `sendVoiceTurn uploads multipart wav with X-User-Id and parses family_message`() = runTest {
+    fun `sendVoiceTurn uploads multipart wav with X-User-Id and parses family_message`() = runBlocking<Unit> {
         val sampleAudioB64 = "RIFFtestWAVE".encodeUtf8().base64()
         server.enqueue(
             MockResponse().setResponseCode(200).setBody(
@@ -88,7 +88,7 @@ class SakhieApiClientTest {
     }
 
     @Test
-    fun `list download and played acknowledgement preserve original bytes`() = runTest {
+    fun `list download and played acknowledgement preserve original bytes`() = runBlocking<Unit> {
         server.enqueue(
             MockResponse().setResponseCode(200).setBody(
                 """
@@ -143,10 +143,23 @@ class SakhieApiClientTest {
     }
 
     @Test(expected = SakhieError::class)
-    fun `server 401 maps to SakhieError`() = runTest {
+    fun `server 401 maps to SakhieError`() = runBlocking<Unit> {
         server.enqueue(
             MockResponse().setResponseCode(401).setBody("""{"error":"unauthorized","message":"nope"}""")
         )
         client.listFamilyMessages()
+    }
+
+    @Test
+    fun `listFamilyMessages retries once on transient 503`() = runBlocking<Unit> {
+        server.enqueue(MockResponse().setResponseCode(503).setBody("""{"message":"busy"}"""))
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"items":[],"total":0,"unread_count":0}"""
+            )
+        )
+        val page = client.listFamilyMessages()
+        assertEquals(0, page.total)
+        assertEquals(2, server.requestCount)
     }
 }

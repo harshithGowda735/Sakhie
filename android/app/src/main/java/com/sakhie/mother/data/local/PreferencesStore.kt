@@ -4,10 +4,14 @@ import android.content.Context
 import com.sakhie.mother.BuildConfig
 import com.sakhie.mother.data.model.SupportedLanguage
 
-class PreferencesStore(context: Context) {
+interface LanguagePreferences {
+    var selectedLanguage: SupportedLanguage
+}
+
+class PreferencesStore(context: Context) : LanguagePreferences {
     private val prefs = context.getSharedPreferences("sakhie_mother_prefs", Context.MODE_PRIVATE)
 
-    var selectedLanguage: SupportedLanguage
+    override var selectedLanguage: SupportedLanguage
         get() = SupportedLanguage.fromCode(prefs.getString(KEY_LANGUAGE, SupportedLanguage.KANNADA.code))
         set(value) {
             prefs.edit().putString(KEY_LANGUAGE, value.code).apply()
