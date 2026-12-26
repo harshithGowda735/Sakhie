@@ -51,7 +51,7 @@ These override `BUILD_PLAN.md` wherever OpenAI was listed as a fallback:
 - **`GROQ_MODEL` not yet saved in `.env`:** `GROQ_API_KEY` is now present and live-verified; set `GROQ_MODEL=qwen/qwen3.8-27b` in `.env` so runtime fallback uses it automatically.
 - **Real physical Android phone testing:** `adb devices` is empty; voice chat, spoken "yes" phone actions, and local alarm/TTS delivery have not yet been tested on real hardware.
 - **External push provider (FCM/APNs):** Not configured; Stage 10A help requests honestly report `alert_delivery_status = "pending_no_push_provider"`.
-- **Live travel booking provider (Stage 12):** Official provider research documented in `docs/stage12_mobility_integration.md`. `BecknMobilityProvider` & `TravelProviderRegistry` added; live fares & booking remain **BLOCKED** pending ONDC/Beckn BAP onboarding/keys (`MOBILITY_BECKN_BAP_URI`, `MOBILITY_BECKN_API_KEY`, `MOBILITY_BECKN_SUBSCRIBER_ID`). No fake fares or bookings are ever returned.
+- **Live travel booking provider (Stage 12 / 12B):** `TravelActionCard` is now wired into `HomeScreen.kt`, and `ActivityPage.tsx` displays real `GET /api/v1/family/travel-actions` records honestly. Live ONDC/Beckn mobility fares & booking remain **BLOCKED** pending BAP onboarding/keys (`MOBILITY_BECKN_BAP_URI`, `MOBILITY_BECKN_API_KEY`, `MOBILITY_BECKN_SUBSCRIBER_ID`). No fake fares or bookings are ever returned.
 - **Family voice consent cloning:** Intentionally kept out of scope so every family recording remains genuine (no synthetic voice cloning).
 - **Unfinished story flow:** Not yet implemented end-to-end.
 - **Hindi & English Sarvam TTS live verification:** Only Kannada (`rupali`) has been live-verified with `bulbul:v3`.

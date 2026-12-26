@@ -24,7 +24,7 @@ data class TravelStrings(
                 rejectButton = "ಬೇಡ",
                 cancelButton = "ರದ್ದು ಮಾಡಿ",
                 locationPermissionNeeded = "ಪಿಕಪ್ ಸ್ಥಳವನ್ನು ತಿಳಿಯಲು ಲೊಕೇಶನ್ ಅನುಮತಿ ಬೇಕು.",
-                bookingUnavailable = "ಈಗ ನೇರ ಬುಕಿಂಗ್ ಲಭ್ಯವಿಲ್ಲ."
+                bookingUnavailable = "ಈಗ ಲೈವ್ ಆಟೋ ಮತ್ತು ಕ್ಯಾಬ್ ದರಗಳು ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸೋಣ."
             )
             SupportedLanguage.HINDI -> TravelStrings(
                 title = "यात्रा सहायता",
@@ -35,7 +35,7 @@ data class TravelStrings(
                 rejectButton = "नहीं",
                 cancelButton = "रद्द करें",
                 locationPermissionNeeded = "पिकअप जगह जानने के लिए लोकेशन अनुमति चाहिए।",
-                bookingUnavailable = "अभी सीधी बुकिंग उपलब्ध नहीं है।"
+                bookingUnavailable = "अभी लाइव ऑटो और कैब किराया उपलब्ध नहीं है। बाद में फिर कोशिश कर सकते हैं।"
             )
             SupportedLanguage.ENGLISH -> TravelStrings(
                 title = "Travel Assistance",
@@ -46,7 +46,7 @@ data class TravelStrings(
                 rejectButton = "Don't book",
                 cancelButton = "Cancel request",
                 locationPermissionNeeded = "Location permission is needed to use your current pickup point.",
-                bookingUnavailable = "Direct ride booking is not available right now."
+                bookingUnavailable = "Live auto and cab prices are currently unavailable. I can help you try again later."
             )
         }
     }

@@ -313,3 +313,35 @@ export interface HelpRequest {
   updated_at: string;
   events: EmergencyEvent[];
 }
+
+export interface TravelAction {
+  id: string;
+  action_type: string;
+  status: string;
+  source_utterance: string;
+  pickup_location: string | null;
+  destination: string;
+  provider: string;
+  vehicle_category: string;
+  fare_source: string;
+  estimated_fare: number | null;
+  quoted_fare: number | null;
+  currency: string;
+  estimated_duration_minutes: number | null;
+  distance_km: number | null;
+  quote_expires_at: string | null;
+  provider_booking_id: string | null;
+  confirmation_timestamp: string | null;
+  booking_timestamp: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TravelActionListResponse {
+  items: TravelAction[];
+  total: number;
+  limit: number;
+  offset: number;
+}

@@ -55,10 +55,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sakhie.mother.core.LocalizedStrings
 import com.sakhie.mother.core.MusicStrings
+import com.sakhie.mother.core.TravelStrings
 import com.sakhie.mother.data.model.SupportedLanguage
 import com.sakhie.mother.data.model.VoiceStatus
 import com.sakhie.mother.music.MusicPlaybackState
 import com.sakhie.mother.ui.components.MusicPlayerCard
+import com.sakhie.mother.ui.components.TravelActionCard
+import com.sakhie.mother.ui.components.TravelCardState
 import com.sakhie.mother.ui.theme.DeepEspresso
 import com.sakhie.mother.ui.theme.ErrorSoft
 import com.sakhie.mother.ui.theme.ListeningBlue
@@ -84,7 +87,12 @@ fun HomeScreen(
     onMusicTogglePlayPause: () -> Unit = {},
     onMusicPrevious: () -> Unit = {},
     onMusicNext: () -> Unit = {},
-    onMusicStop: () -> Unit = {}
+    onMusicStop: () -> Unit = {},
+    travelState: TravelCardState? = null,
+    travelStrings: TravelStrings = TravelStrings.forLanguage(SupportedLanguage.ENGLISH),
+    onTravelConfirm: () -> Unit = {},
+    onTravelReject: () -> Unit = {},
+    onTravelCancel: () -> Unit = {}
 ) {
     val buttonColor by animateColorAsState(
         targetValue = when (state.voiceStatus) {
@@ -311,6 +319,18 @@ fun HomeScreen(
                 onPrevious = onMusicPrevious,
                 onNext = onMusicNext,
                 onStop = onMusicStop
+            )
+        }
+
+        // Mother-facing travel discovery & explicit booking confirmation card
+        if (travelState != null) {
+            Spacer(modifier = Modifier.height(20.dp))
+            TravelActionCard(
+                travel = travelState,
+                strings = travelStrings,
+                onConfirm = onTravelConfirm,
+                onReject = onTravelReject,
+                onCancel = onTravelCancel
             )
         }
 

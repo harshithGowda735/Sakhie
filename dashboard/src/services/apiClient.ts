@@ -21,6 +21,7 @@ import type {
   PaymentRequest,
   PaymentRequestsPage,
   SentMessagesPage,
+  TravelActionListResponse,
   TrustedContact
 } from "../types/api";
 
@@ -428,5 +429,14 @@ export class SakhieWebClient {
       "/api/v1/family/safety-events"
     );
     return data.items;
+  }
+
+  async listFamilyTravelActions(
+    limit = 30,
+    offset = 0
+  ): Promise<TravelActionListResponse> {
+    return this.request<TravelActionListResponse>(
+      `/api/v1/family/travel-actions?limit=${limit}&offset=${offset}`
+    );
   }
 }
