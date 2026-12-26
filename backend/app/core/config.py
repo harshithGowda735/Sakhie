@@ -86,12 +86,20 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL must not be empty.")
         return cleaned
 
-    @field_validator("sarvam_base_url", "groq_base_url")
+    @field_validator("sarvam_base_url")
     @classmethod
     def validate_sarvam_base_url(cls, value: str) -> str:
         cleaned = value.strip().rstrip("/")
         if not (cleaned.startswith("https://") or cleaned.startswith("http://")):
-            raise ValueError("Provider base URL must start with http:// or https://.")
+            raise ValueError("SARVAM_BASE_URL must start with http:// or https://.")
+        return cleaned
+
+    @field_validator("groq_base_url")
+    @classmethod
+    def validate_groq_base_url(cls, value: str) -> str:
+        cleaned = value.strip().rstrip("/")
+        if not (cleaned.startswith("https://") or cleaned.startswith("http://")):
+            raise ValueError("GROQ_BASE_URL must start with http:// or https://.")
         return cleaned
 
     @field_validator("sarvam_tts_sample_rate")

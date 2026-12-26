@@ -195,3 +195,90 @@ class GroqChatProvider:
             model=resolved_model,
             provider="groq",
         )
+
+    async def generate_structured_json(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int = 220,
+    ) -> ChatResult:
+        """Call Groq chat completions with a dedicated JSON tool-selection prompt."""
+        model_name = self._settings.groq_model.strip()
+        if not model_name:
+            raise AppError(
+                code="groq_missing_model",
+                message="GROQ_MODEL is not configured. Query GET /models and set GROQ_MODEL.",
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        payload: dict[str, Any] = {
+            "model": model_name,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": 0.0,
+            "max_tokens": max_tokens,
+            "response_format": {"type": "json_object"},
+            "stream": False,
+        }
+        try:
+            response = await self._client.post(
+                "/chat/completions",
+                json=payload,
+                headers=self._headers(),
+            )
+        except httpx.TimeoutException as exc:
+            raise AppError(
+                code="groq_timeout",
+                message="Groq tool selection request timed out.",
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            ) from exc
+        except httpx.RequestError as exc:
+            raise AppError(
+                code="groq_network_error",
+                message="Unable to reach Groq tool selection service.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            ) from exc
+
+        if response.status_code == 429:
+            raise AppError(
+                code="groq_rate_limited",
+                message="Groq rate limit exceeded.",
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        if response.status_code in (401, 403):
+            raise AppError(
+                code="groq_auth_error",
+                message="Groq API authentication failed. Verify GROQ_API_KEY.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            )
+        if response.status_code >= 400:
+            raise AppError(
+                code="groq_provider_error",
+                message=f"Groq tool selection returned HTTP {response.status_code}.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            )
+        body = response.json()
+        choices = body.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise AppError(
+                code="groq_invalid_response",
+                message="Groq tool selection returned no choices.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            )
+        message = choices[0].get("message") if isinstance(choices[0], dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            raise AppError(
+                code="groq_invalid_response",
+                message="Groq tool selection returned an empty message.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            )
+        req_id = body.get("id") if isinstance(body.get("id"), str) else None
+        resolved_model = body.get("model") if isinstance(body.get("model"), str) else model_name
+        return ChatResult(
+            reply_text=content.strip(),
+            request_id=req_id,
+            model=resolved_model,
+            provider="groq",
+        )

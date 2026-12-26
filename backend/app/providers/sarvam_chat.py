@@ -116,3 +116,49 @@ class SarvamChatProvider:
             model=model,
             provider="sarvam",
         )
+
+    async def generate_structured_json(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int = 220,
+    ) -> ChatResult:
+        """Call Sarvam chat completions with a dedicated structured tool-selection prompt."""
+        payload: dict[str, Any] = {
+            "model": self._settings.sarvam_chat_model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": 0.0,
+            "max_tokens": max_tokens,
+            "stream": False,
+        }
+        body = await self._http.post_json(
+            path="/v2/chat/completions",
+            payload=payload,
+            stage="chat_tool",
+        )
+        choices = body.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise AppError(
+                code="sarvam_invalid_response",
+                message="Sarvam tool selection returned no choices.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            )
+        message = choices[0].get("message") if isinstance(choices[0], dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            raise AppError(
+                code="sarvam_invalid_response",
+                message="Sarvam tool selection returned an empty message.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            )
+        req_id = body.get("id") if isinstance(body.get("id"), str) else None
+        model = body.get("model") if isinstance(body.get("model"), str) else self._settings.sarvam_chat_model
+        return ChatResult(
+            reply_text=content.strip(),
+            request_id=req_id,
+            model=model,
+            provider="sarvam",
+        )

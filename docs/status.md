@@ -33,11 +33,11 @@ These override `BUILD_PLAN.md` wherever OpenAI was listed as a fallback:
 - **Groq Provider & Fallback Routing (`backend/app/providers/`):**
   - Added `groq_chat.py` (OpenAI-compatible `https://api.groq.com/openai/v1`), `chat_router.py` (`MAIN_BRAIN` -> `FALLBACK` with non-repeat prefix stripping, single-execution action guard, and provider/model/latency logging), and `.env.example` entries.
   - Verified with `pytest tests/test_groq_and_routing.py tests/test_orchestrator.py tests/test_stage10a_safety.py` (**14 passed in 3.38s**), including simulated broken Sarvam key (`HTTP 401`) falling back to Groq.
-- **20-Task Screen & Tool Benchmark (`bench/run_screen_tool_bench.py`):**
-  - **Sarvam (`sarvam-105b-conversations`):** **7/20 (35.0%)**, median latency **269 ms** (0 HTTP errors).
-  - **Groq (`qwen/qwen3.8-27b`):** **7/20 (35.0%)**, median latency **80 ms** (0 HTTP errors). Active Groq models verified via `GET /models` with tool calling & streaming: `qwen/qwen3.8-27b`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`.
-  - **Why both scored 7/20:** Both providers receive `build_sakhie_system_prompt()`, which tells them to speak naturally in non-technical sentences for spoken audio rather than raw JSON. Conversational/safety tasks pass; JSON tool-call tasks need a dedicated structured-tool system prompt before benchmarking screen-agent accuracy separately from chat.
-  - **Live broken-Sarvam-key fallback test:** Verified (`Sarvam HTTP 403 -> sarvam_auth_error -> fallback to groq qwen/qwen3.8-27b, fallback_used=True, latency_ms=385`).
+- **Comparative 20-Task Benchmark (`bench/run_screen_tool_bench.py`, separated spoken vs. JSON tool prompts):**
+  - **Sarvam (`sarvam-105b-conversations`):** **19/20 (95.0%)**, tool accuracy **13/14 (92.9%)**, `0` invalid JSON, `1` wrong tool (task `18`), `0` bad args, `0` safety violations, `0` HTTP errors, median latency **290 ms**.
+  - **Groq (`qwen/qwen3.8-27b`):** **11/20 (55.0%)**, tool accuracy **6/14 (42.9%)**, `0` invalid JSON, `0` wrong tool, `0` bad args, `0` safety violations, **`8` HTTP 429 rate-limit errors**, median latency **306 ms**. (On the 12 calls that completed before rate limiting: 11/12 passed, 6/6 tool calls valid; only task `06` Kannada chat missed.)
+  - **Routing Decision (Evidence-Based):** Keep `MAIN_BRAIN=sarvam`, `FALLBACK=groq` (`qwen/qwen3.8-27b`), `SCREEN_AGENT=sarvam`, `USE_OPENAI=no`. Sarvam outperformed Groq on completion reliability (0 vs. 8 HTTP 429s) and matched/beat median latency (290 ms vs. 306 ms) once given the dedicated JSON tool prompt (`backend/app/providers/tool_selection.py`).
+  - **Live broken-Sarvam-key fallback test:** Verified standalone (`Sarvam HTTP 403 -> sarvam_auth_error -> groq qwen/qwen3.8-27b, latency_ms=385`). During the back-to-back benchmark burst, the trailing fallback probe hit Groq HTTP 429 (`groq_rate_limited`).
 
 ## What Is Broken / Stale
 

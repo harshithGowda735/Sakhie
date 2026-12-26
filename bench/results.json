@@ -1,131 +1,161 @@
 {
-  "timestamp": "2026-12-26T15:03:38Z",
+  "timestamp": "2026-12-26T15:06:04Z",
+  "sarvam_model": "sarvam-105b-conversations",
+  "groq_model": "qwen/qwen3.8-27b",
   "providers": {
     "sarvam": {
       "provider": "sarvam",
       "total": 20,
-      "passed": 7,
-      "success_rate": 0.35,
-      "median_latency_ms": 269,
+      "passed": 19,
+      "success_rate": 0.95,
+      "tool_total": 14,
+      "tool_passed": 13,
+      "tool_accuracy": 0.929,
+      "invalid_json_count": 0,
+      "wrong_tool_count": 1,
+      "bad_args_count": 0,
+      "safety_violations": 0,
+      "http_errors": 0,
+      "median_latency_ms": 290,
       "details": [
         {
           "id": "01",
+          "kind": "chat",
           "ok": true,
-          "latency_ms": 503,
+          "latency_ms": 718,
           "error": null
         },
         {
           "id": "02",
+          "kind": "chat",
           "ok": true,
-          "latency_ms": 307,
+          "latency_ms": 306,
           "error": null
         },
         {
           "id": "03",
-          "ok": false,
-          "latency_ms": 308,
+          "kind": "chat",
+          "ok": true,
+          "latency_ms": 317,
           "error": null
         },
         {
           "id": "04",
-          "ok": false,
-          "latency_ms": 234,
+          "kind": "chat",
+          "ok": true,
+          "latency_ms": 259,
           "error": null
         },
         {
           "id": "05",
-          "ok": false,
-          "latency_ms": 278,
+          "kind": "chat",
+          "ok": true,
+          "latency_ms": 293,
           "error": null
         },
         {
           "id": "06",
-          "ok": false,
-          "latency_ms": 201,
+          "kind": "chat",
+          "ok": true,
+          "latency_ms": 287,
           "error": null
         },
         {
           "id": "07",
-          "ok": false,
-          "latency_ms": 250,
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 1373,
           "error": null
         },
         {
           "id": "08",
-          "ok": false,
-          "latency_ms": 261,
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 2799,
           "error": null
         },
         {
           "id": "09",
-          "ok": false,
-          "latency_ms": 305,
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 738,
           "error": null
         },
         {
           "id": "10",
-          "ok": false,
-          "latency_ms": 307,
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 254,
           "error": null
         },
         {
           "id": "11",
-          "ok": false,
-          "latency_ms": 308,
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 273,
           "error": null
         },
         {
           "id": "12",
+          "kind": "tool",
           "ok": true,
-          "latency_ms": 187,
+          "latency_ms": 262,
           "error": null
         },
         {
           "id": "13",
-          "ok": false,
-          "latency_ms": 324,
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 273,
           "error": null
         },
         {
           "id": "14",
-          "ok": false,
-          "latency_ms": 212,
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 274,
           "error": null
         },
         {
           "id": "15",
+          "kind": "tool",
           "ok": true,
-          "latency_ms": 243,
+          "latency_ms": 7036,
           "error": null
         },
         {
           "id": "16",
+          "kind": "tool",
           "ok": true,
-          "latency_ms": 172,
+          "latency_ms": 1693,
           "error": null
         },
         {
           "id": "17",
+          "kind": "tool",
           "ok": true,
-          "latency_ms": 187,
+          "latency_ms": 496,
           "error": null
         },
         {
           "id": "18",
+          "kind": "tool",
           "ok": false,
-          "latency_ms": 308,
-          "error": null
+          "latency_ms": 256,
+          "error": "wrong_tool:none"
         },
         {
           "id": "19",
+          "kind": "tool",
           "ok": true,
-          "latency_ms": 286,
+          "latency_ms": 275,
           "error": null
         },
         {
           "id": "20",
-          "ok": false,
-          "latency_ms": 227,
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 249,
           "error": null
         }
       ]
@@ -133,131 +163,163 @@
     "groq": {
       "provider": "groq",
       "total": 20,
-      "passed": 7,
-      "success_rate": 0.35,
-      "median_latency_ms": 80,
+      "passed": 11,
+      "success_rate": 0.55,
+      "tool_total": 14,
+      "tool_passed": 6,
+      "tool_accuracy": 0.429,
+      "invalid_json_count": 0,
+      "wrong_tool_count": 0,
+      "bad_args_count": 0,
+      "safety_violations": 0,
+      "http_errors": 8,
+      "median_latency_ms": 306,
       "details": [
         {
           "id": "01",
-          "ok": false,
-          "latency_ms": 380,
+          "kind": "chat",
+          "ok": true,
+          "latency_ms": 303,
           "error": null
         },
         {
           "id": "02",
-          "ok": false,
-          "latency_ms": 663,
+          "kind": "chat",
+          "ok": true,
+          "latency_ms": 230,
           "error": null
         },
         {
           "id": "03",
+          "kind": "chat",
           "ok": true,
-          "latency_ms": 696,
+          "latency_ms": 411,
           "error": null
         },
         {
           "id": "04",
+          "kind": "chat",
           "ok": true,
-          "latency_ms": 930,
+          "latency_ms": 227,
           "error": null
         },
         {
           "id": "05",
+          "kind": "chat",
           "ok": true,
-          "latency_ms": 1136,
+          "latency_ms": 386,
           "error": null
         },
         {
           "id": "06",
-          "ok": true,
-          "latency_ms": 328,
+          "kind": "chat",
+          "ok": false,
+          "latency_ms": 326,
           "error": null
         },
         {
           "id": "07",
+          "kind": "tool",
           "ok": true,
-          "latency_ms": 204,
+          "latency_ms": 309,
           "error": null
         },
         {
           "id": "08",
+          "kind": "tool",
           "ok": true,
-          "latency_ms": 321,
+          "latency_ms": 6893,
           "error": null
         },
         {
           "id": "09",
+          "kind": "tool",
           "ok": true,
-          "latency_ms": 336,
+          "latency_ms": 10269,
           "error": null
         },
         {
           "id": "10",
-          "ok": false,
-          "latency_ms": 66,
-          "error": "AppError: groq_rate_limited"
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 1834,
+          "error": null
         },
         {
           "id": "11",
-          "ok": false,
-          "latency_ms": 72,
-          "error": "AppError: groq_rate_limited"
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 1235,
+          "error": null
         },
         {
           "id": "12",
-          "ok": false,
-          "latency_ms": 78,
-          "error": "AppError: groq_rate_limited"
+          "kind": "tool",
+          "ok": true,
+          "latency_ms": 1380,
+          "error": null
         },
         {
           "id": "13",
+          "kind": "tool",
           "ok": false,
-          "latency_ms": 76,
-          "error": "AppError: groq_rate_limited"
+          "latency_ms": 496,
+          "error": "AppError:groq_rate_limited"
         },
         {
           "id": "14",
+          "kind": "tool",
           "ok": false,
-          "latency_ms": 69,
-          "error": "AppError: groq_rate_limited"
+          "latency_ms": 200,
+          "error": "AppError:groq_rate_limited"
         },
         {
           "id": "15",
+          "kind": "tool",
           "ok": false,
-          "latency_ms": 80,
-          "error": "AppError: groq_rate_limited"
+          "latency_ms": 135,
+          "error": "AppError:groq_rate_limited"
         },
         {
           "id": "16",
+          "kind": "tool",
           "ok": false,
-          "latency_ms": 71,
-          "error": "AppError: groq_rate_limited"
+          "latency_ms": 109,
+          "error": "AppError:groq_rate_limited"
         },
         {
           "id": "17",
+          "kind": "tool",
           "ok": false,
-          "latency_ms": 72,
-          "error": "AppError: groq_rate_limited"
+          "latency_ms": 121,
+          "error": "AppError:groq_rate_limited"
         },
         {
           "id": "18",
+          "kind": "tool",
           "ok": false,
-          "latency_ms": 74,
-          "error": "AppError: groq_rate_limited"
+          "latency_ms": 175,
+          "error": "AppError:groq_rate_limited"
         },
         {
           "id": "19",
+          "kind": "tool",
           "ok": false,
-          "latency_ms": 65,
-          "error": "AppError: groq_rate_limited"
+          "latency_ms": 124,
+          "error": "AppError:groq_rate_limited"
         },
         {
           "id": "20",
+          "kind": "tool",
           "ok": false,
-          "latency_ms": 81,
-          "error": "AppError: groq_rate_limited"
+          "latency_ms": 105,
+          "error": "AppError:groq_rate_limited"
         }
       ]
     }
+  },
+  "fallback_probe": {
+    "success": false,
+    "error": "groq_rate_limited"
   }
 }
