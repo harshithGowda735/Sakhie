@@ -1,5 +1,7 @@
 package com.sakhie.mother.data.model
 
+import com.sakhie.mother.music.MusicActionProposal
+
 enum class SupportedLanguage(
     val code: String,
     val nativeLabel: String,
@@ -34,7 +36,8 @@ data class VoiceTurnResult(
     val replyText: String,
     val audioBytes: ByteArray,
     val isMock: Boolean,
-    val familyMessage: FamilyMessageRef?
+    val familyMessage: FamilyMessageRef?,
+    val musicAction: MusicActionProposal? = null
 )
 
 data class FamilyMessageItem(

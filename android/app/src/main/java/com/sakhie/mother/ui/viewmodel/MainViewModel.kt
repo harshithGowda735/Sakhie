@@ -13,6 +13,8 @@ import com.sakhie.mother.data.model.SakhieError
 import com.sakhie.mother.data.model.SupportedLanguage
 import com.sakhie.mother.data.model.VoiceStatus
 import com.sakhie.mother.data.repository.SakhieRepository
+import com.sakhie.mother.music.MusicActionProposal
+import com.sakhie.mother.music.MusicActionResult
 import com.sakhie.mother.ui.navigation.Screen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +37,8 @@ data class MainUiState(
     val isLoadingMessages: Boolean = false,
     val messagesError: String? = null,
     val downloadingMessageId: String? = null,
-    val playingMessageId: String? = null
+    val playingMessageId: String? = null,
+    val pendingMusicAction: MusicActionProposal? = null
 )
 
 class MainViewModel(
@@ -73,6 +76,13 @@ class MainViewModel(
     fun selectLanguage(language: SupportedLanguage) {
         preferencesStore.selectedLanguage = language
         _uiState.update { it.copy(selectedLanguage = language, errorMessage = null) }
+    }
+
+    fun onMusicActionHandled(result: MusicActionResult) {
+        _uiState.update { it.copy(pendingMusicAction = null) }
+        viewModelScope.launch {
+            repository.ackMusicAction(result)
+        }
     }
 
     fun onPermissionDenied() {
@@ -197,6 +207,13 @@ class MainViewModel(
                                     audioEndpoint = pendingSonMsg.audioEndpoint,
                                     generation = myGen
                                 )
+                            } else if (result.musicAction != null) {
+                                _uiState.update {
+                                    it.copy(
+                                        voiceStatus = VoiceStatus.IDLE,
+                                        pendingMusicAction = result.musicAction
+                                    )
+                                }
                             } else {
                                 _uiState.update { it.copy(voiceStatus = VoiceStatus.IDLE) }
                             }

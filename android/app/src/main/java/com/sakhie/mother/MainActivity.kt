@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.sakhie.mother.core.AppStrings
 import com.sakhie.mother.core.FamilyStrings
+import com.sakhie.mother.core.MusicStrings
+import androidx.compose.runtime.LaunchedEffect
 import com.sakhie.mother.ui.navigation.Screen
 import com.sakhie.mother.ui.screens.FamilyConnectionScreen
 import com.sakhie.mother.ui.screens.HomeScreen
@@ -68,6 +70,15 @@ class MainActivity : ComponentActivity() {
                 val state by viewModel.uiState.collectAsState()
                 val strings = AppStrings.forLanguage(state.selectedLanguage)
                 val familyStrings = FamilyStrings.forLanguage(state.selectedLanguage)
+                val musicStrings = MusicStrings.forLanguage(state.selectedLanguage)
+                val musicController = (application as SakhieApp).musicController
+                val musicPlayback by musicController.state.collectAsState()
+
+                LaunchedEffect(state.pendingMusicAction?.id) {
+                    val action = state.pendingMusicAction ?: return@LaunchedEffect
+                    val result = musicController.executeAction(action)
+                    viewModel.onMusicActionHandled(result)
+                }
 
                 val micPermissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission()
@@ -210,7 +221,13 @@ class MainActivity : ComponentActivity() {
                                 onOpenMessages = { viewModel.navigateTo(Screen.MESSAGES) },
                                 onRequestPermission = {
                                     micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                }
+                                },
+                                musicPlayback = musicPlayback,
+                                musicStrings = musicStrings,
+                                onMusicTogglePlayPause = { musicController.togglePlayPause() },
+                                onMusicPrevious = { musicController.previous() },
+                                onMusicNext = { musicController.next() },
+                                onMusicStop = { musicController.stop() }
                             )
                             Screen.MESSAGES -> MessagesScreen(
                                 state = state,

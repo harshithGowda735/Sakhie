@@ -5,6 +5,7 @@ import com.sakhie.mother.data.model.FamilyMessagesPage
 import com.sakhie.mother.data.model.SupportedLanguage
 import com.sakhie.mother.data.model.VoiceTurnResult
 import com.sakhie.mother.data.remote.SakhieApiClient
+import com.sakhie.mother.music.MusicActionResult
 import java.util.UUID
 
 class SakhieRepository(
@@ -39,5 +40,9 @@ class SakhieRepository(
 
     suspend fun endSession(sessionId: String) {
         api.endSession(sessionId)
+    }
+
+    suspend fun ackMusicAction(result: MusicActionResult) {
+        api.ackMusicAction(result)
     }
 }

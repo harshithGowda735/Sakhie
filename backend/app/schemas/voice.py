@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.schemas.family_message import FamilyMessageNotification
+from app.schemas.music import MusicActionPayload
 
 SupportedLanguage = Literal["hi-IN", "kn-IN", "en-IN"]
 LanguageHint = Literal["hi-IN", "kn-IN", "en-IN", "unknown"]
@@ -89,6 +90,13 @@ class VoiceAudioTurnResponse(BaseModel):
         description=(
             "Present when the user asks about family voice messages. "
             "Keeps Sakhie's TTS announcement strictly separate from the son's original recording."
+        ),
+    )
+    music_action: MusicActionPayload | None = Field(
+        default=None,
+        description=(
+            "Present when a validated music playback action proposal was created "
+            "for the mother's Android device (status is 'queued', never 'completed' until acked)."
         ),
     )
     is_mock: bool = Field(

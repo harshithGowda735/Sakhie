@@ -9,6 +9,7 @@ from app.core.logging import get_logger
 from app.db.models import PendingMemory, User
 from app.providers.sarvam_chat import SarvamChatProvider
 from app.schemas.family_message import FamilyMessageNotification
+from app.schemas.music import MusicActionPayload
 from app.services.conversation_context import build_conversation_context
 from app.services.conversation_history import (
     find_turn_by_idempotency_key,
@@ -47,6 +48,8 @@ from app.services.payment_safety import (
     build_payment_safety_reply,
     detect_payment_request,
 )
+from app.services.music_action_service import create_music_action
+from app.services.music_intent import build_music_reply, detect_music_intent
 
 logger = get_logger("sakhie.conversation.orchestrator")
 
@@ -64,6 +67,7 @@ class OrchestratedTurnResult:
     pending_confirmation_memories: int
     confirmation_prompt: str | None = None
     family_message: FamilyMessageNotification | None = None
+    music_action: MusicActionPayload | None = None
     replayed: bool = False
 
 
@@ -367,6 +371,39 @@ class ConversationOrchestrator:
                     retrieved_memory_ids=[],
                     extracted_memories_count=0,
                     pending_confirmation_memories=0,
+                )
+
+        # 3D. Structured music intent proposal (Android executes & acks real playback).
+        if user_id:
+            music_intent = detect_music_intent(transcript)
+            if music_intent is not None:
+                reply_text = build_music_reply(music_intent, language_code)
+                user_ev, _assistant_ev = persist_conversation_turn(
+                    db=db,
+                    session=session,
+                    language_code=language_code,
+                    user_text=transcript,
+                    assistant_text=reply_text,
+                    is_mock=is_mock,
+                    idempotency_key=idempotency_key,
+                )
+                action_payload, _replayed = create_music_action(
+                    db=db,
+                    user_id=user_id,
+                    detected=music_intent,
+                    session_id=session.id,
+                    event_id=user_ev.id,
+                    idempotency_key=idempotency_key,
+                )
+                return OrchestratedTurnResult(
+                    session_id=session.id,
+                    reply_text=reply_text,
+                    chat_request_id=None,
+                    chat_model="music-intent-resolver",
+                    retrieved_memory_ids=[],
+                    extracted_memories_count=0,
+                    pending_confirmation_memories=0,
+                    music_action=action_payload,
                 )
 
         # 4. Load bounded recent conversation history.

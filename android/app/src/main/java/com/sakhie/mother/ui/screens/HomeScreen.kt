@@ -54,7 +54,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sakhie.mother.core.LocalizedStrings
+import com.sakhie.mother.core.MusicStrings
+import com.sakhie.mother.data.model.SupportedLanguage
 import com.sakhie.mother.data.model.VoiceStatus
+import com.sakhie.mother.music.MusicPlaybackState
+import com.sakhie.mother.ui.components.MusicPlayerCard
 import com.sakhie.mother.ui.theme.DeepEspresso
 import com.sakhie.mother.ui.theme.ErrorSoft
 import com.sakhie.mother.ui.theme.ListeningBlue
@@ -74,7 +78,13 @@ fun HomeScreen(
     onTalkClick: () -> Unit,
     onStopPlayback: () -> Unit,
     onOpenMessages: () -> Unit,
-    onRequestPermission: () -> Unit
+    onRequestPermission: () -> Unit,
+    musicPlayback: MusicPlaybackState = MusicPlaybackState(),
+    musicStrings: MusicStrings = MusicStrings.forLanguage(SupportedLanguage.KANNADA),
+    onMusicTogglePlayPause: () -> Unit = {},
+    onMusicPrevious: () -> Unit = {},
+    onMusicNext: () -> Unit = {},
+    onMusicStop: () -> Unit = {}
 ) {
     val buttonColor by animateColorAsState(
         targetValue = when (state.voiceStatus) {
@@ -289,6 +299,19 @@ fun HomeScreen(
                         .padding(18.dp)
                 )
             }
+        }
+
+        // Elderly-friendly local music playback controls
+        if (musicPlayback.hasTrack || !musicPlayback.errorMessage.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(20.dp))
+            MusicPlayerCard(
+                playback = musicPlayback,
+                strings = musicStrings,
+                onTogglePlayPause = onMusicTogglePlayPause,
+                onPrevious = onMusicPrevious,
+                onNext = onMusicNext,
+                onStop = onMusicStop
+            )
         }
 
         // Last conversation turn summary

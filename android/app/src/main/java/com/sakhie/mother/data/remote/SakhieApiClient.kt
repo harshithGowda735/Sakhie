@@ -5,6 +5,8 @@ import com.sakhie.mother.data.model.FamilyMessageRef
 import com.sakhie.mother.data.model.FamilyMessagesPage
 import com.sakhie.mother.data.model.SakhieError
 import com.sakhie.mother.data.model.VoiceTurnResult
+import com.sakhie.mother.music.MusicActionProposal
+import com.sakhie.mother.music.MusicActionResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -99,6 +101,22 @@ class SakhieApiClient(
                     status = it.optStringOrNull("status")
                 )
             }
+            val musicObj = json.optJSONObject("music_action")
+            val musicProposal = musicObj?.let {
+                val params = it.optJSONObject("parameters")
+                MusicActionProposal(
+                    id = it.getString("id"),
+                    intent = it.optString("intent", "UNKNOWN_MUSIC_REQUEST"),
+                    songTitle = params?.optStringOrNull("song_title"),
+                    artist = params?.optStringOrNull("artist"),
+                    language = params?.optStringOrNull("language"),
+                    category = params?.optStringOrNull("category"),
+                    devotional = params?.optBoolean("devotional", false) ?: false,
+                    volumeDirection = params?.optStringOrNull("volume_direction"),
+                    volumeDelta = if (params != null && !params.isNull("volume_delta")) params.optInt("volume_delta") else null,
+                    sourceUtterance = it.optString("source_utterance", "")
+                )
+            }
             VoiceTurnResult(
                 requestId = json.optString("request_id"),
                 sessionId = json.optString("session_id"),
@@ -107,8 +125,28 @@ class SakhieApiClient(
                 replyText = json.optString("reply_text"),
                 audioBytes = decoded,
                 isMock = json.optBoolean("is_mock", false),
-                familyMessage = fmRef
+                familyMessage = fmRef,
+                musicAction = musicProposal
             )
+        }
+    }
+
+    suspend fun ackMusicAction(result: MusicActionResult): Unit = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("status", result.status).apply {
+            result.selectedTrackTitle?.let { put("selected_track_title", it) }
+            result.selectedTrackArtist?.let { put("selected_track_artist", it) }
+            result.errorCode?.let { put("error_code", it) }
+            result.errorMessage?.let { put("error_message", it) }
+        }.toString()
+        val req = Request.Builder()
+            .url(url("/api/v1/music/actions/${result.actionId}/ack"))
+            .withDevIdentity()
+            .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        try {
+            client.newCall(req).execute().use { /* best-effort status ack */ }
+        } catch (_: Exception) {
+            // Do not crash playback UI on transient ack network failure.
         }
     }
 

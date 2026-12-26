@@ -6,6 +6,7 @@ import com.sakhie.mother.audio.AudioRecorder
 import com.sakhie.mother.data.local.PreferencesStore
 import com.sakhie.mother.data.remote.SakhieApiClient
 import com.sakhie.mother.data.repository.SakhieRepository
+import com.sakhie.mother.music.SakhieMusicController
 
 class SakhieApp : Application() {
     lateinit var preferencesStore: PreferencesStore
@@ -15,6 +16,8 @@ class SakhieApp : Application() {
     lateinit var audioRecorder: AudioRecorder
         private set
     lateinit var audioPlayer: AudioPlayer
+        private set
+    lateinit var musicController: SakhieMusicController
         private set
 
     override fun onCreate() {
@@ -28,5 +31,11 @@ class SakhieApp : Application() {
         repository = SakhieRepository(apiClient)
         audioRecorder = AudioRecorder()
         audioPlayer = AudioPlayer(this)
+        musicController = SakhieMusicController(this)
+    }
+
+    override fun onTerminate() {
+        musicController.release()
+        super.onTerminate()
     }
 }
