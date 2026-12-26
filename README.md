@@ -82,7 +82,7 @@ Every figure below links directly to verified repository output:
 | Sarvam 20-task structured tool benchmark | **19/20 (95.0%)**, 13/14 tool acc, 0 invalid JSON, **290 ms** median | [bench/SUMMARY.md](bench/SUMMARY.md) |
 | Groq live fallback (`qwen/qwen3.8-27b`, HTTP 403 simulated broken Sarvam key) | **Verified**, `latency_ms=385` | [bench/results.json](bench/results.json) |
 | Dashboard test suite & production build | **10 files / 18 passed**, `tsc --noEmit && vite build` passed | Stage 13 (`dashboard/src/__tests__/`) |
-| Android unit tests & APK build | **`BUILD SUCCESSFUL`** | `android/app/build/outputs/apk/debug/app-debug.apk` |
+| Android unit tests & APK build | **`BUILD SUCCESSFUL`** (also installed & tested on **iQOO Z9 5G**) | `android/app/build/outputs/apk/debug/app-debug.apk` |
 | Repository secret scan | **Clean** (zero `.env`, keys, or keystores tracked) | Stage 15 audit |
 
 ---
@@ -262,7 +262,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines. No `LICENSE`
 | Sarvam AI (`saaras:v4`, `105b`, `bulbul:v3`) | **Live & Verified** |
 | Groq fallback (`qwen/qwen3.8-27b`) | **Live & Verified** |
 | PostgreSQL 16 & Alembic (`0012_stage10a_safety`) | **Live & Verified** |
-| Mother's Android app (`com.sakhie.mother`) | **Built & Unit-Tested** (`testDebugUnitTest assembleDebug`) |
+| Mother's Android app (`com.sakhie.mother`) | **Built, Unit-Tested & Tested on iQOO Z9 5G** (`testDebugUnitTest assembleDebug`) |
 | Sakhie Family dashboard & `/demo` | **Built & Tested** (10 files / 18 passed) |
 | AWS live deployment | **Blueprint ready** (awaiting AWS CLI & credentials) |
 | ONDC / Beckn mobility | **Adapter ready** (awaiting BAP onboarding & keys) |
