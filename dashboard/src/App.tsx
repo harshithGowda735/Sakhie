@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getDefaultConfig, SakhieWebClient } from "./services/apiClient";
-import type { FamilyRelationship, SentMessagesPage } from "./types/api";
+import type {
+  AuthTokenResponse,
+  AuthUser,
+  FamilyRelationship,
+  SentMessagesPage
+} from "./types/api";
+import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { RecordMessagePage } from "./pages/RecordMessagePage";
 import { MessagesPage } from "./pages/MessagesPage";
 import { ConversationsPage } from "./pages/ConversationsPage";
 import { ActivityPage } from "./pages/ActivityPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
+import { FamilyConnectionPage } from "./pages/FamilyConnectionPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 type Page =
   | "dashboard"
+  | "connection"
   | "record"
   | "messages"
   | "conversations"
@@ -18,10 +26,21 @@ type Page =
   | "payments"
   | "settings";
 
+const STORAGE_ACCESS = "sakhie_access_token";
+const STORAGE_REFRESH = "sakhie_refresh_token";
+
 export function App() {
   const defaults = useMemo(() => getDefaultConfig(), []);
   const [baseUrl, setBaseUrl] = useState(defaults.baseUrl);
   const [userId, setUserId] = useState(defaults.userId || "");
+  const [accessToken, setAccessToken] = useState<string>(
+    () => (typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_ACCESS) || "" : "")
+  );
+  const [refreshToken, setRefreshToken] = useState<string>(
+    () => (typeof sessionStorage !== "undefined" ? sessionStorage.getItem(STORAGE_REFRESH) || "" : "")
+  );
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [showAuthScreen, setShowAuthScreen] = useState(false);
   const [page, setPage] = useState<Page>("dashboard");
 
   const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
@@ -33,9 +52,34 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   const client = useMemo(
-    () => new SakhieWebClient({ baseUrl, userId }),
-    [baseUrl, userId]
+    () => new SakhieWebClient({ baseUrl, userId, accessToken }),
+    [baseUrl, userId, accessToken]
   );
+
+  const handleAuthenticated = useCallback((tokens: AuthTokenResponse) => {
+    setAccessToken(tokens.access_token);
+    setRefreshToken(tokens.refresh_token);
+    setAuthUser(tokens.user);
+    setShowAuthScreen(false);
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem(STORAGE_ACCESS, tokens.access_token);
+      sessionStorage.setItem(STORAGE_REFRESH, tokens.refresh_token);
+    }
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    await client.logout(refreshToken);
+    setAccessToken("");
+    setRefreshToken("");
+    setAuthUser(null);
+    setRelationships([]);
+    setSentPage(null);
+    setPendingPaymentsCount(0);
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.removeItem(STORAGE_ACCESS);
+      sessionStorage.removeItem(STORAGE_REFRESH);
+    }
+  }, [client, refreshToken]);
 
   const primaryRelationship = relationships[0] || null;
 
@@ -46,10 +90,29 @@ export function App() {
       const health = await client.checkHealth();
       setBackendHealthy(health.status === "ok");
 
-      if (!userId.trim()) {
+      if (!accessToken && !userId.trim()) {
         setRelationships([]);
         setSentPage(null);
         return;
+      }
+
+      if (accessToken && !authUser) {
+        try {
+          const me = await client.me();
+          setAuthUser(me);
+        } catch {
+          // Try refresh once.
+          if (refreshToken) {
+            try {
+              const refreshed = await client.refresh(refreshToken);
+              handleAuthenticated(refreshed);
+              return;
+            } catch {
+              await handleSignOut();
+              return;
+            }
+          }
+        }
       }
 
       const [rels, sent, payments] = await Promise.all([
@@ -68,7 +131,7 @@ export function App() {
     } finally {
       setLoading(false);
     }
-  }, [client, userId]);
+  }, [client, userId, accessToken, authUser, refreshToken, handleAuthenticated, handleSignOut]);
 
   useEffect(() => {
     void refreshData();
@@ -86,13 +149,28 @@ export function App() {
           <nav className="nav-links" aria-label="Main navigation">
             <button
               className={`nav-btn ${page === "dashboard" ? "active" : ""}`}
-              onClick={() => setPage("dashboard")}
+              onClick={() => {
+                setShowAuthScreen(false);
+                setPage("dashboard");
+              }}
             >
               Home
             </button>
             <button
+              className={`nav-btn ${page === "connection" ? "active" : ""}`}
+              onClick={() => {
+                setShowAuthScreen(false);
+                setPage("connection");
+              }}
+            >
+              Connection
+            </button>
+            <button
               className={`nav-btn ${page === "record" ? "active" : ""}`}
-              onClick={() => setPage("record")}
+              onClick={() => {
+                setShowAuthScreen(false);
+                setPage("record");
+              }}
             >
               Record
             </button>
@@ -122,27 +200,55 @@ export function App() {
             </button>
             <button
               className={`nav-btn ${page === "settings" ? "active" : ""}`}
-              onClick={() => setPage("settings")}
+              onClick={() => {
+                setShowAuthScreen(false);
+                setPage("settings");
+              }}
             >
               Settings
             </button>
+            {accessToken ? (
+              <button
+                className="nav-btn"
+                onClick={() => void handleSignOut()}
+              >
+                Sign out
+              </button>
+            ) : (
+              <button
+                className="nav-btn"
+                onClick={() => setShowAuthScreen(true)}
+              >
+                Sign in
+              </button>
+            )}
           </nav>
         </div>
       </header>
 
       <main className="main-content">
-        {!userId.trim() && page !== "settings" && (
+        {showAuthScreen ? (
+          <AuthPage
+            baseUrl={baseUrl}
+            onAuthenticated={handleAuthenticated}
+            onUseDevMode={() => {
+              setShowAuthScreen(false);
+              setPage("settings");
+            }}
+          />
+        ) : (
+          <>
+        {!accessToken && !userId.trim() && page !== "settings" && (
           <div className="alert alert-info">
-            No development user ID is configured. Open{" "}
+            Sign in with your Sakhie account to invite your mother via QR code and
+            access shared family features.{" "}
             <button
-              className="btn btn-secondary"
-              style={{ padding: "4px 10px", fontSize: 13 }}
-              onClick={() => setPage("settings")}
+              className="btn btn-primary"
+              style={{ padding: "4px 12px", fontSize: 13 }}
+              onClick={() => setShowAuthScreen(true)}
             >
-              Settings
-            </button>{" "}
-            to enter your development <code>X-User-Id</code> (Stage 7 replaces this with real
-            sign-in and QR pairing).
+              Sign in
+            </button>
           </div>
         )}
 
@@ -155,6 +261,14 @@ export function App() {
             error={error}
             onNavigate={setPage}
             onRefresh={() => void refreshData()}
+          />
+        )}
+
+        {page === "connection" && (
+          <FamilyConnectionPage
+            client={client}
+            isAuthenticated={Boolean(accessToken)}
+            onRequireSignIn={() => setShowAuthScreen(true)}
           />
         )}
 
@@ -216,6 +330,8 @@ export function App() {
               setBaseUrl(nextUrl);
             }}
           />
+        )}
+          </>
         )}
       </main>
 

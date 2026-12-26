@@ -23,6 +23,7 @@ from app.schemas.family_visibility import (
     PaymentDecision,
     PaymentRequestResponse,
 )
+from app.services.pairing_service import has_consent_for_permission
 
 NO_PAYMENT_INITIAL_NOTE = (
     "No payment executed. Stage 6 records payment requests for review only."
@@ -42,10 +43,13 @@ def _utcnow() -> datetime:
 def _get_primary_relationships_for_elderly(
     db: Session, elderly_user_id: str
 ) -> list[FamilyRelationship]:
-    """Return all family relationships for an elderly user (primary first)."""
+    """Return active (accepted) family relationships for an elderly user (primary first)."""
     stmt = (
         select(FamilyRelationship)
-        .where(FamilyRelationship.elderly_user_id == elderly_user_id)
+        .where(
+            FamilyRelationship.elderly_user_id == elderly_user_id,
+            FamilyRelationship.status == "accepted",
+        )
         .order_by(FamilyRelationship.is_primary_contact.desc())
     )
     return list(db.scalars(stmt).all())
@@ -54,11 +58,33 @@ def _get_primary_relationships_for_elderly(
 def _get_caregiver_relationships(
     db: Session, caregiver_user_id: str
 ) -> list[FamilyRelationship]:
-    """Return verified family relationships where the active user is the caregiver."""
+    """Return active (accepted) family relationships where the active user is the caregiver."""
     stmt = select(FamilyRelationship).where(
-        FamilyRelationship.caregiver_user_id == caregiver_user_id
+        FamilyRelationship.caregiver_user_id == caregiver_user_id,
+        FamilyRelationship.status == "accepted",
     )
     return list(db.scalars(stmt).all())
+
+
+def _filter_consented_relationships(
+    db: Session,
+    rels: list[FamilyRelationship],
+    permission_name: str,
+) -> list[FamilyRelationship]:
+    """Keep only accepted relationships where the mother has granted permission_name."""
+    if not rels:
+        return []
+    allowed = [r for r in rels if has_consent_for_permission(db, r.id, permission_name)]
+    if not allowed:
+        raise AppError(
+            code="consent_required",
+            message=(
+                "Your mother has not granted permission to share this information "
+                f"({permission_name})."
+            ),
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+    return allowed
 
 
 def record_activity_event(
@@ -179,11 +205,14 @@ def list_family_conversations(
     limit: int = 20,
     offset: int = 0,
 ) -> tuple[list[FamilyConversationSummary], int]:
-    """List paginated conversation sessions belonging to linked mothers."""
+    """List paginated conversation sessions belonging to linked & consented mothers."""
     rels = _get_caregiver_relationships(db, caregiver_user_id)
-    elderly_ids = list({r.elderly_user_id for r in rels})
-    if not elderly_ids:
+    if not rels:
         return [], 0
+    consented = _filter_consented_relationships(
+        db, rels, "share_conversation_transcripts"
+    )
+    elderly_ids = list({r.elderly_user_id for r in consented})
 
     total = (
         db.scalar(
@@ -245,8 +274,11 @@ def get_family_conversation_detail(
 ) -> FamilyConversationDetailResponse:
     """Return full chronological transcript + linked activities for an authorized session."""
     rels = _get_caregiver_relationships(db, caregiver_user_id)
-    elderly_ids = {r.elderly_user_id for r in rels}
-    rel_ids = {r.id for r in rels}
+    consented = _filter_consented_relationships(
+        db, rels, "share_conversation_transcripts"
+    ) if rels else []
+    elderly_ids = {r.elderly_user_id for r in consented}
+    rel_ids = {r.id for r in consented}
 
     session = db.get(ConversationSession, session_id)
     if session is None or session.user_id not in elderly_ids:
@@ -351,11 +383,12 @@ def list_family_activity(
     limit: int = 30,
     offset: int = 0,
 ) -> tuple[list[FamilyActivityEventResponse], int]:
-    """List paginated chronological activity events for authorized relationships."""
+    """List paginated chronological activity events for authorized & consented relationships."""
     rels = _get_caregiver_relationships(db, caregiver_user_id)
-    rel_ids = [r.id for r in rels]
-    if not rel_ids:
+    if not rels:
         return [], 0
+    consented = _filter_consented_relationships(db, rels, "share_activity_history")
+    rel_ids = [r.id for r in consented]
 
     conditions = [FamilyActivityEvent.relationship_id.in_(rel_ids)]
     if status_filter:
@@ -383,11 +416,12 @@ def list_payment_requests(
     limit: int = 30,
     offset: int = 0,
 ) -> tuple[list[PaymentRequestResponse], int, int]:
-    """List paginated payment requests for authorized relationships."""
+    """List paginated payment requests for authorized & consented relationships."""
     rels = _get_caregiver_relationships(db, caregiver_user_id)
-    rel_ids = [r.id for r in rels]
-    if not rel_ids:
+    if not rels:
         return [], 0, 0
+    consented = _filter_consented_relationships(db, rels, "share_payment_requests")
+    rel_ids = [r.id for r in consented]
 
     base_cond = [PaymentRequest.relationship_id.in_(rel_ids)]
     pending_count = (
@@ -426,7 +460,12 @@ def decide_payment_request(
 ) -> PaymentRequestResponse:
     """Record a caregiver's review decision ONLY — NEVER executes any payment."""
     rels = _get_caregiver_relationships(db, caregiver_user_id)
-    rel_ids = {r.id for r in rels}
+    consented = (
+        _filter_consented_relationships(db, rels, "share_payment_requests")
+        if rels
+        else []
+    )
+    rel_ids = {r.id for r in consented}
 
     req = db.get(PaymentRequest, request_id)
     if req is None or req.relationship_id not in rel_ids:

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -33,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.sakhie.mother.core.AppStrings
+import com.sakhie.mother.core.FamilyStrings
 import com.sakhie.mother.ui.navigation.Screen
+import com.sakhie.mother.ui.screens.FamilyConnectionScreen
 import com.sakhie.mother.ui.screens.HomeScreen
 import com.sakhie.mother.ui.screens.LanguageScreen
 import com.sakhie.mother.ui.screens.MessagesScreen
@@ -64,6 +67,7 @@ class MainActivity : ComponentActivity() {
             SakhieTheme {
                 val state by viewModel.uiState.collectAsState()
                 val strings = AppStrings.forLanguage(state.selectedLanguage)
+                val familyStrings = FamilyStrings.forLanguage(state.selectedLanguage)
 
                 val micPermissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission()
@@ -148,6 +152,27 @@ class MainActivity : ComponentActivity() {
                                 )
                             )
                             NavigationBarItem(
+                                selected = state.currentScreen == Screen.FAMILY,
+                                onClick = { viewModel.navigateTo(Screen.FAMILY) },
+                                icon = {
+                                    Icon(
+                                        Icons.Rounded.QrCodeScanner,
+                                        contentDescription = familyStrings.navFamily,
+                                        modifier = Modifier.size(30.dp)
+                                    )
+                                },
+                                label = {
+                                    Text(familyStrings.navFamily, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Terracotta,
+                                    selectedTextColor = Terracotta,
+                                    indicatorColor = TerracottaSoft,
+                                    unselectedIconColor = WarmMuted,
+                                    unselectedTextColor = WarmMuted
+                                )
+                            )
+                            NavigationBarItem(
                                 selected = state.currentScreen == Screen.LANGUAGE,
                                 onClick = { viewModel.navigateTo(Screen.LANGUAGE) },
                                 icon = {
@@ -192,6 +217,10 @@ class MainActivity : ComponentActivity() {
                                 strings = strings,
                                 onRefresh = { viewModel.refreshMessages() },
                                 onPlayMessage = { viewModel.onPlayMessageClicked(it) }
+                            )
+                            Screen.FAMILY -> FamilyConnectionScreen(
+                                language = state.selectedLanguage,
+                                preferencesStore = (application as SakhieApp).preferencesStore
                             )
                             Screen.LANGUAGE -> LanguageScreen(
                                 selectedLanguage = state.selectedLanguage,

@@ -55,6 +55,15 @@ class Settings(BaseSettings):
     voice_message_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     voice_message_max_duration_seconds: float = Field(default=120.0, gt=0.0, le=300.0)
 
+    # Stage 7: Authentication, QR pairing & consent configuration
+    auth_jwt_secret: str = Field(default="dev-only-change-me-in-production-32b")
+    auth_access_token_ttl_minutes: int = Field(default=30, ge=5, le=1440)
+    auth_refresh_token_ttl_days: int = Field(default=14, ge=1, le=90)
+    auth_rate_limit_max_attempts: int = Field(default=20, ge=3, le=500)
+    auth_rate_limit_window_seconds: int = Field(default=60, ge=10, le=3600)
+    allow_dev_user_header: bool = Field(default=True)
+    invitation_expiry_minutes: int = Field(default=15, ge=1, le=1440)
+
     @field_validator("database_url")
     @classmethod
     def validate_database_url(cls, value: str) -> str:
@@ -85,7 +94,17 @@ class Settings(BaseSettings):
             raise ValueError(
                 "SARVAM_API_KEY is required when SAKHIE_MOCK_MODE=false."
             )
+        if self.app_env == "production":
+            if self.auth_jwt_secret == "dev-only-change-me-in-production-32b" or len(self.auth_jwt_secret) < 32:
+                raise ValueError(
+                    "AUTH_JWT_SECRET must be set to a strong (>=32 char) secret in production."
+                )
         return self
+
+    @property
+    def dev_user_header_enabled(self) -> bool:
+        """Strictly disabled in production regardless of env flag."""
+        return self.app_env != "production" and self.allow_dev_user_header
 
     def speaker_for_language(self, language_code: str) -> str:
         """Return the configured Sarvam TTS speaker ID for the requested language."""

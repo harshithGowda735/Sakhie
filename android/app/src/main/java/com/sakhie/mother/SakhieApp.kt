@@ -22,7 +22,8 @@ class SakhieApp : Application() {
         preferencesStore = PreferencesStore(this)
         val apiClient = SakhieApiClient(
             baseUrlProvider = { preferencesStore.backendBaseUrl },
-            userIdProvider = { preferencesStore.devUserId }
+            userIdProvider = { preferencesStore.devUserId },
+            accessTokenProvider = { preferencesStore.accessToken }
         )
         repository = SakhieRepository(apiClient)
         audioRecorder = AudioRecorder()

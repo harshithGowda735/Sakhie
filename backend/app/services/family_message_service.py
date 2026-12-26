@@ -172,6 +172,12 @@ def create_voice_message(
             message="Only the authorized sender in this family relationship can send a voice message.",
             status_code=status.HTTP_403_FORBIDDEN,
         )
+    if rel.status != "accepted":
+        raise AppError(
+            code="relationship_revoked",
+            message="This family connection is no longer active.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
 
     validated = validate_voice_message_audio(audio_bytes, settings)
     message_id = str(uuid4())
@@ -322,10 +328,11 @@ def list_user_relationships(
     db: Session,
     user_id: str,
 ) -> list[FamilyRelationshipSummary]:
-    """Return authorized family relationships involving the active user."""
+    """Return active (accepted) family relationships involving the active user."""
     stmt = select(FamilyRelationship).where(
+        FamilyRelationship.status == "accepted",
         (FamilyRelationship.caregiver_user_id == user_id)
-        | (FamilyRelationship.elderly_user_id == user_id)
+        | (FamilyRelationship.elderly_user_id == user_id),
     )
     rels = list(db.scalars(stmt).all())
     results: list[FamilyRelationshipSummary] = []

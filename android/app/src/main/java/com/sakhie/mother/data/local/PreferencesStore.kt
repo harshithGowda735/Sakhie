@@ -31,9 +31,38 @@ class PreferencesStore(context: Context) : LanguagePreferences {
             prefs.edit().putString(KEY_DEV_USER_ID, value.trim()).apply()
         }
 
+    var accessToken: String
+        get() = prefs.getString(KEY_ACCESS_TOKEN, "").orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_ACCESS_TOKEN, value.trim()).apply()
+        }
+
+    var refreshToken: String
+        get() = prefs.getString(KEY_REFRESH_TOKEN, "").orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_REFRESH_TOKEN, value.trim()).apply()
+        }
+
+    var authUserName: String
+        get() = prefs.getString(KEY_AUTH_NAME, "").orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_AUTH_NAME, value.trim()).apply()
+        }
+
+    fun clearAuth() {
+        prefs.edit()
+            .remove(KEY_ACCESS_TOKEN)
+            .remove(KEY_REFRESH_TOKEN)
+            .remove(KEY_AUTH_NAME)
+            .apply()
+    }
+
     companion object {
         private const val KEY_LANGUAGE = "selected_language"
         private const val KEY_BASE_URL = "backend_base_url"
         private const val KEY_DEV_USER_ID = "dev_user_id"
+        private const val KEY_ACCESS_TOKEN = "auth_access_token"
+        private const val KEY_REFRESH_TOKEN = "auth_refresh_token"
+        private const val KEY_AUTH_NAME = "auth_user_name"
     }
 }

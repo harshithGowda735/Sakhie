@@ -199,7 +199,11 @@ def test_user_provisioning_dev_vs_production(db_session: Session) -> None:
     u1_again = ensure_user_exists(db_session, "dev-auto-1", dev_settings)
     assert u1.id == u1_again.id
 
-    prod_settings = Settings(app_env="production", sakhie_mock_mode=True)
+    prod_settings = Settings(
+        app_env="production",
+        sakhie_mock_mode=True,
+        auth_jwt_secret="test-production-jwt-secret-at-least-32-chars",
+    )
     with pytest.raises(AppError) as exc:
         ensure_user_exists(db_session, "unknown-prod-user", prod_settings)
     assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED

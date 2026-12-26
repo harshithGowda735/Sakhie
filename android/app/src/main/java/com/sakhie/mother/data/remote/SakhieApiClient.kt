@@ -29,7 +29,8 @@ import kotlin.coroutines.resumeWithException
 class SakhieApiClient(
     private val baseUrlProvider: () -> String,
     private val userIdProvider: () -> String,
-    private val client: OkHttpClient = defaultClient()
+    private val client: OkHttpClient = defaultClient(),
+    private val accessTokenProvider: () -> String = { "" }
 ) {
     private fun url(path: String): String {
         val base = baseUrlProvider().trimEnd('/')
@@ -38,6 +39,11 @@ class SakhieApiClient(
     }
 
     private fun Request.Builder.withDevIdentity(): Request.Builder {
+        val token = accessTokenProvider().trim()
+        if (token.isNotEmpty()) {
+            header("Authorization", "Bearer $token")
+            return this
+        }
         val uid = userIdProvider().trim()
         if (uid.isNotEmpty()) {
             header("X-User-Id", uid)

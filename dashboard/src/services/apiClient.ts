@@ -1,12 +1,17 @@
 import type {
   ApiErrorBody,
+  AuthTokenResponse,
+  AuthUser,
   FamilyActivityPage,
   FamilyConversationDetail,
   FamilyConversationsPage,
   FamilyRelationship,
   FamilyVoiceMessage,
   HealthStatus,
+  InvitationCreateResponse,
+  InvitationSummary,
   MemoryPreference,
+  PairedRelationship,
   PaymentDecision,
   PaymentRequest,
   PaymentRequestsPage,
@@ -27,6 +32,7 @@ export class ApiError extends Error {
 export interface ClientConfig {
   baseUrl: string;
   userId?: string;
+  accessToken?: string;
 }
 
 export function getDefaultConfig(): ClientConfig {
@@ -41,15 +47,19 @@ export function getDefaultConfig(): ClientConfig {
 export class SakhieWebClient {
   private baseUrl: string;
   private userId: string;
+  private accessToken: string;
 
   constructor(config: ClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, "");
     this.userId = (config.userId || "").trim();
+    this.accessToken = (config.accessToken || "").trim();
   }
 
   private headers(extra?: Record<string, string>): Record<string, string> {
     const out: Record<string, string> = { ...(extra || {}) };
-    if (this.userId) {
+    if (this.accessToken) {
+      out["Authorization"] = `Bearer ${this.accessToken}`;
+    } else if (this.userId) {
       out["X-User-Id"] = this.userId;
     }
     return out;
@@ -218,5 +228,88 @@ export class SakhieWebClient {
         body: JSON.stringify({ decision, note: note || null })
       }
     );
+  }
+
+  async register(payload: {
+    name: string;
+    email: string;
+    password: string;
+    role?: "caregiver" | "elderly";
+    preferred_language?: string;
+  }): Promise<AuthTokenResponse> {
+    return this.request<AuthTokenResponse>("/api/v1/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: payload.name,
+        email: payload.email,
+        password: payload.password,
+        role: payload.role || "caregiver",
+        preferred_language: payload.preferred_language || "en-IN"
+      })
+    });
+  }
+
+  async login(email: string, password: string): Promise<AuthTokenResponse> {
+    return this.request<AuthTokenResponse>("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+  }
+
+  async refresh(refreshToken: string): Promise<AuthTokenResponse> {
+    return this.request<AuthTokenResponse>("/api/v1/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken })
+    });
+  }
+
+  async logout(refreshToken?: string): Promise<void> {
+    try {
+      await fetch(`${this.baseUrl}/api/v1/auth/logout`, {
+        method: "POST",
+        headers: this.headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ refresh_token: refreshToken || null })
+      });
+    } catch {
+      // Clear local session regardless of network outcome.
+    }
+  }
+
+  async me(): Promise<AuthUser> {
+    return this.request<AuthUser>("/api/v1/auth/me");
+  }
+
+  async createInvitation(
+    relationshipLabel = "son"
+  ): Promise<InvitationCreateResponse> {
+    return this.request<InvitationCreateResponse>("/api/v1/pairing/invitations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ relationship_label: relationshipLabel })
+    });
+  }
+
+  async listInvitations(): Promise<InvitationSummary[]> {
+    const data = await this.request<{ items: InvitationSummary[] }>(
+      "/api/v1/pairing/invitations"
+    );
+    return data.items;
+  }
+
+  async cancelInvitation(invitationId: string): Promise<InvitationSummary> {
+    return this.request<InvitationSummary>(
+      `/api/v1/pairing/invitations/${encodeURIComponent(invitationId)}/cancel`,
+      { method: "POST" }
+    );
+  }
+
+  async listPairedRelationships(): Promise<PairedRelationship[]> {
+    const data = await this.request<{ items: PairedRelationship[] }>(
+      "/api/v1/pairing/relationships"
+    );
+    return data.items;
   }
 }

@@ -168,3 +168,70 @@ export interface PaymentRequestsPage {
   limit: number;
   offset: number;
 }
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string | null;
+  role: "elderly" | "caregiver" | string;
+  preferred_language: string;
+}
+
+export interface AuthTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_at: string;
+  user: AuthUser;
+}
+
+export type InvitationStatus =
+  | "pending"
+  | "accepted"
+  | "rejected"
+  | "expired"
+  | "cancelled";
+
+export interface InvitationCreateResponse {
+  id: string;
+  status: InvitationStatus;
+  relationship_label: string;
+  qr_payload: string;
+  raw_token: string;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface InvitationSummary {
+  id: string;
+  status: InvitationStatus;
+  relationship_label: string;
+  expires_at: string;
+  relationship_id: string | null;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+export interface ConsentState {
+  relationship_id: string;
+  relationship_status: string;
+  share_conversation_transcripts: boolean;
+  share_activity_history: boolean;
+  share_voice_message_status: boolean;
+  share_payment_requests: boolean;
+  granted_at: string;
+  updated_at: string;
+}
+
+export interface PairedRelationship {
+  id: string;
+  elderly_user_id: string;
+  elderly_name: string;
+  caregiver_user_id: string;
+  caregiver_name: string;
+  relationship_label: string;
+  status: string;
+  accepted_at: string | null;
+  revoked_at: string | null;
+  consents: ConsentState | null;
+}
