@@ -255,18 +255,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines. No `LICENSE`
 
 ---
 
-## Current status
-
-| Component | Status |
-|---|---|
-| Sarvam AI (`saaras:v4`, `105b`, `bulbul:v3`) | **Live & Verified** |
-| Groq fallback (`qwen/qwen3.8-27b`) | **Live & Verified** |
-| PostgreSQL 16 & Alembic (`0012_stage10a_safety`) | **Live & Verified** |
-| Mother's Android app (`com.sakhie.mother`) | **Built, Unit-Tested & Tested on iQOO Z9 5G** (`testDebugUnitTest assembleDebug`) |
-| Sakhie Family dashboard & `/demo` | **Built & Tested** (10 files / 18 passed) |
-| AWS live deployment | **Blueprint ready** (awaiting AWS CLI & credentials) |
-| ONDC / Beckn mobility | **Adapter ready** (awaiting BAP onboarding & keys) |
-| FCM / APNs push notifications | **Not configured** (`pending_no_push_provider`) |
 
 ---
 
