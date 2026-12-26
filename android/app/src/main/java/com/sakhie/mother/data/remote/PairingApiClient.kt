@@ -85,6 +85,56 @@ class PairingApiClient(
         }
     }
 
+    suspend fun previewInvitationPublic(tokenOrPayload: String): ValidatedInvitation =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject()
+                .put("token_or_payload", tokenOrPayload.trim())
+                .toString()
+            val req = Request.Builder()
+                .url(url("/api/v1/pairing/invitations/preview"))
+                .post(payload.toRequestBody(jsonMedia))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val body = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) throw IllegalStateException(parseError(body, resp.code))
+                val json = JSONObject(body)
+                ValidatedInvitation(
+                    invitationId = json.getString("invitation_id"),
+                    inviterName = json.getString("inviter_name"),
+                    relationshipLabel = json.optString("relationship_label", "son"),
+                    expiresAt = json.getString("expires_at")
+                )
+            }
+        }
+
+    suspend fun onboardWithInvitation(
+        tokenOrPayload: String,
+        motherName: String,
+        languageCode: String,
+        permissions: ConsentPermissions
+    ): AuthTokens = withContext(Dispatchers.IO) {
+        val permsJson = JSONObject()
+            .put("share_conversation_transcripts", permissions.shareConversationTranscripts)
+            .put("share_activity_history", permissions.shareActivityHistory)
+            .put("share_voice_message_status", permissions.shareVoiceMessageStatus)
+            .put("share_payment_requests", permissions.sharePaymentRequests)
+        val payload = JSONObject()
+            .put("token_or_payload", tokenOrPayload.trim())
+            .put("mother_name", motherName.trim().ifBlank { "Amma" })
+            .put("preferred_language", languageCode)
+            .put("permissions", permsJson)
+            .toString()
+        val req = Request.Builder()
+            .url(url("/api/v1/pairing/onboard"))
+            .post(payload.toRequestBody(jsonMedia))
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val body = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) throw IllegalStateException(parseError(body, resp.code))
+            parseAuthTokens(body)
+        }
+    }
+
     suspend fun validateInvitation(tokenOrPayload: String): ValidatedInvitation =
         withContext(Dispatchers.IO) {
             val payload = JSONObject()

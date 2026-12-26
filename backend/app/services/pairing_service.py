@@ -70,6 +70,96 @@ def _expire_if_stale(db: Session, inv: FamilyInvitation) -> None:
         db.commit()
 
 
+def _load_valid_pending_invitation(
+    db: Session, token_or_payload: str
+) -> FamilyInvitation:
+    """Validate token hash, existence, expiry, and pending state (no enumeration)."""
+    raw_token = extract_token_from_qr(token_or_payload)
+    token_hash = hash_token(raw_token)
+    inv = db.scalar(
+        select(FamilyInvitation).where(FamilyInvitation.token_hash == token_hash)
+    )
+    if inv is None:
+        raise AppError(
+            code="invalid_invitation",
+            message="Invalid or unrecognized connection code.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    _expire_if_stale(db, inv)
+    if inv.status == "expired":
+        raise AppError(
+            code="invitation_expired",
+            message="This invitation has expired. Please ask your son for a new code.",
+            status_code=status.HTTP_410_GONE,
+        )
+    if inv.status != "pending":
+        raise AppError(
+            code="invitation_used",
+            message="This invitation has already been used or cancelled.",
+            status_code=status.HTTP_409_CONFLICT,
+        )
+    return inv
+
+
+def preview_invitation_public(
+    db: Session,
+    *,
+    token_or_payload: str,
+) -> InvitationValidateResponse:
+    """Unauthenticated preview for mother onboarding before creating a session."""
+    inv = _load_valid_pending_invitation(db, token_or_payload)
+    inviter = db.get(User, inv.created_by_user_id)
+    return InvitationValidateResponse(
+        invitation_id=inv.id,
+        status=inv.status,  # type: ignore[arg-type]
+        inviter_name=inviter.name if inviter else "Family member",
+        relationship_label=inv.relationship_label,
+        expires_at=_as_aware(inv.expires_at),
+        requested_permissions=list(CONSENT_FIELDS),
+    )
+
+
+def onboard_mother_with_invitation(
+    db: Session,
+    settings: Settings,
+    *,
+    token_or_payload: str,
+    mother_name: str,
+    preferred_language: str,
+    permissions: ConsentPermissions,
+):
+    """Atomically consume a single-use invitation and issue a real JWT session.
+
+    Never trusts any family_id from the client; derives family association solely
+    from the validated invitation record.
+    """
+    from app.services.auth_service import _issue_session_tokens
+
+    inv = _load_valid_pending_invitation(db, token_or_payload)
+    # Create passwordless elderly user (email & password_hash intentionally None).
+    mother = User(
+        name=mother_name.strip() or "Amma",
+        email=None,
+        password_hash=None,
+        email_verified=False,
+        role="elderly",
+        preferred_language=preferred_language.strip() or "kn-IN",
+    )
+    db.add(mother)
+    db.flush()
+
+    # Reuse Stage 7 atomic consume + relationship + explicit consent logic.
+    respond_to_invitation(
+        db=db,
+        token_or_payload=token_or_payload,
+        mother_user_id=mother.id,
+        decision="accept",
+        permissions=permissions,
+    )
+    db.refresh(mother)
+    return _issue_session_tokens(db, mother, settings)
+
+
 def _to_consent_response(
     rel: FamilyRelationship, consent: FamilyConsent | None
 ) -> ConsentResponse | None:

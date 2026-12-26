@@ -136,6 +136,15 @@ class InvitationRespondRequest(BaseModel):
     permissions: ConsentPermissions = Field(default_factory=ConsentPermissions)
 
 
+class InvitationOnboardRequest(BaseModel):
+    """Passwordless mother onboarding exchange using a single-use invitation token."""
+
+    token_or_payload: str = Field(min_length=8, max_length=512)
+    mother_name: str = Field(default="Amma", min_length=1, max_length=120)
+    preferred_language: str = Field(default="kn-IN", max_length=16)
+    permissions: ConsentPermissions = Field(default_factory=ConsentPermissions)
+
+
 class InvitationRespondResponse(BaseModel):
     """Outcome of the mother's explicit accept/reject action."""
 

@@ -10,11 +10,13 @@ from app.core.security import rate_limiter
 from app.db.models import User
 from app.db.session import get_db
 from app.schemas.auth_pairing import (
+    AuthTokenResponse,
     ConsentResponse,
     ConsentUpdateRequest,
     InvitationCreateRequest,
     InvitationCreateResponse,
     InvitationListResponse,
+    InvitationOnboardRequest,
     InvitationRespondRequest,
     InvitationRespondResponse,
     InvitationSummaryResponse,
@@ -29,6 +31,8 @@ from app.services.pairing_service import (
     get_relationship_consent,
     list_paired_relationships,
     list_son_invitations,
+    onboard_mother_with_invitation,
+    preview_invitation_public,
     respond_to_invitation,
     revoke_relationship,
     update_relationship_consent,
@@ -78,6 +82,64 @@ def post_cancel_invitation(
 ) -> InvitationSummaryResponse:
     return cancel_invitation(
         db=db, invitation_id=invitation_id, creator_user_id=user.id
+    )
+
+
+@router.post("/invitations/preview", response_model=InvitationValidateResponse)
+def post_preview_invitation(
+    payload: InvitationValidateRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> InvitationValidateResponse:
+    """Unauthenticated preview for passwordless mother QR/code onboarding."""
+    client_ip = request.client.host if request.client else "unknown"
+    if not rate_limiter.allow(
+        f"inv_preview:{client_ip}",
+        max_attempts=settings.auth_rate_limit_max_attempts,
+        window_seconds=settings.auth_rate_limit_window_seconds,
+    ):
+        raise AppError(
+            code="rate_limited",
+            message="Too many attempts. Please wait a moment and try again.",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    return preview_invitation_public(
+        db=db,
+        token_or_payload=payload.token_or_payload,
+    )
+
+
+@router.post(
+    "/onboard",
+    response_model=AuthTokenResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def post_onboard_mother(
+    payload: InvitationOnboardRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AuthTokenResponse:
+    """Passwordless mother onboarding: atomically consume invitation and issue JWT."""
+    client_ip = request.client.host if request.client else "unknown"
+    if not rate_limiter.allow(
+        f"inv_onboard:{client_ip}",
+        max_attempts=settings.auth_rate_limit_max_attempts,
+        window_seconds=settings.auth_rate_limit_window_seconds,
+    ):
+        raise AppError(
+            code="rate_limited",
+            message="Too many attempts. Please wait a moment and try again.",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    return onboard_mother_with_invitation(
+        db=db,
+        settings=settings,
+        token_or_payload=payload.token_or_payload,
+        mother_name=payload.mother_name,
+        preferred_language=payload.preferred_language,
+        permissions=payload.permissions,
     )
 
 

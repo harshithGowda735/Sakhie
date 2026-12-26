@@ -132,11 +132,12 @@ export function FamilyConnectionPage({
       <div className="grid-2" style={{ marginBottom: 20 }}>
         <div className="card">
           <h2 style={{ marginTop: 0, fontFamily: "var(--font-serif)" }}>
-            Invite Mother
+            Connect Mother&apos;s Phone
           </h2>
           <p className="muted" style={{ fontSize: 14 }}>
-            Your mother scans this QR code inside Sakhie on her phone. Scanning does not
-            connect automatically — she must explicitly accept and choose permissions.
+            Your mother scans this QR code or enters the connection code inside Sakhie on
+            her phone — no email or password required. Scanning does not connect
+            automatically; she must explicitly accept and choose permissions.
           </p>
 
           <button
@@ -165,9 +166,24 @@ export function FamilyConnectionPage({
               <p className="muted" style={{ fontSize: 12, margin: "8px 0" }}>
                 Expires: {formatDate(activeInvite.expires_at)}
               </p>
-              <p className="muted" style={{ fontSize: 12, margin: "6px 0", wordBreak: "break-all" }}>
-                Manual code (fallback): <code>{activeInvite.raw_token}</code>
-              </p>
+              <div style={{ margin: "10px 0", padding: "8px 12px", borderRadius: 8, background: "var(--bg)" }}>
+                <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>
+                  Connection code (enter manually on mother&apos;s phone)
+                </div>
+                <code style={{ fontSize: 13, fontWeight: 600, wordBreak: "break-all" }}>
+                  {activeInvite.raw_token}
+                </code>
+                <div style={{ marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ padding: "4px 12px", fontSize: 12 }}
+                    onClick={() => void navigator.clipboard?.writeText(activeInvite.raw_token)}
+                  >
+                    Copy code
+                  </button>
+                </div>
+              </div>
               <button
                 className="btn btn-danger"
                 style={{ marginTop: 8 }}

@@ -71,6 +71,9 @@ fun FamilyConnectionScreen(
     }
 
     var isSignedIn by remember { mutableStateOf(preferencesStore.accessToken.isNotBlank()) }
+    var showEmailSignIn by remember { mutableStateOf(false) }
+    var showManualCodeEntry by remember { mutableStateOf(false) }
+    var motherName by remember { mutableStateOf("Amma") }
     var authName by remember { mutableStateOf("") }
     var authEmail by remember { mutableStateOf("") }
     var authPassword by remember { mutableStateOf("") }
@@ -104,7 +107,11 @@ fun FamilyConnectionScreen(
         statusMessage = null
         scope.launch {
             try {
-                val res = pairingClient.validateInvitation(raw)
+                val res = if (isSignedIn) {
+                    pairingClient.validateInvitation(raw)
+                } else {
+                    pairingClient.previewInvitationPublic(raw)
+                }
                 pendingToken = raw.trim()
                 validatedInvite = res
                 pendingConsents = ConsentPermissions()
@@ -173,7 +180,96 @@ fun FamilyConnectionScreen(
             Text(it, color = Color(0xFF3E6B4F), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
 
-        if (!isSignedIn) {
+        if (!isSignedIn && validatedInvite == null && !showEmailSignIn) {
+            val welcomeHeadline = when (language.code) {
+                "kn-IN" -> "ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಕುಟುಂಬದೊಂದಿಗೆ ಸಂಪರ್ಕಿಸೋಣ."
+                "hi-IN" -> "नमस्ते! आइए आपको आपके परिवार से जोड़ें।"
+                else -> "Hello! Let's connect you with your family."
+            }
+            val enterCodeLabel = when (language.code) {
+                "kn-IN" -> "ಕನೆಕ್ಷನ್ ಕೋಡ್ ನಮೂದಿಸಿ"
+                "hi-IN" -> "कनेक्शन कोड दर्ज करें"
+                else -> "Enter Connection Code"
+            }
+            val alreadyAccountLabel = when (language.code) {
+                "kn-IN" -> "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಸೈನ್ ಇನ್ ಮಾಡಿ"
+                "hi-IN" -> "पहले से खाता है? साइन इन करें"
+                else -> "Already have an account? Sign in"
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = WarmSurface),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "SAKHIE",
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Terracotta
+                    )
+                    Text(
+                        text = welcomeHeadline,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DeepEspresso
+                    )
+                    Button(
+                        enabled = !busy,
+                        onClick = {
+                            val hasCamera = ContextCompat.checkSelfPermission(
+                                context, Manifest.permission.CAMERA
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (hasCamera) launchScanner() else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Terracotta),
+                        modifier = Modifier.fillMaxWidth().height(64.dp)
+                    ) {
+                        Text(strings.scanQrButton, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    OutlinedButton(
+                        enabled = !busy,
+                        onClick = { showManualCodeEntry = !showManualCodeEntry },
+                        modifier = Modifier.fillMaxWidth().height(58.dp)
+                    ) {
+                        Text(enterCodeLabel, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    if (showManualCodeEntry) {
+                        OutlinedTextField(
+                            value = manualCode,
+                            onValueChange = { manualCode = it },
+                            label = { Text(strings.manualCodeHint) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            enabled = !busy && manualCode.isNotBlank(),
+                            onClick = { validateToken(manualCode) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4A6E59)),
+                            modifier = Modifier.fillMaxWidth().height(56.dp)
+                        ) {
+                            Text(strings.checkInviteButton, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { showEmailSignIn = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(alreadyAccountLabel, fontSize = 15.sp, color = WarmMuted)
+                    }
+                }
+            }
+            return@Column
+        }
+
+        if (!isSignedIn && showEmailSignIn && validatedInvite == null) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = WarmSurface),
                 shape = RoundedCornerShape(18.dp),
@@ -245,6 +341,12 @@ fun FamilyConnectionScreen(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
+                    }
+                    OutlinedButton(
+                        onClick = { showEmailSignIn = false },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(strings.scanQrButton, fontSize = 15.sp)
                     }
                 }
             }
@@ -332,7 +434,20 @@ fun FamilyConnectionScreen(
                                 busy = true
                                 scope.launch {
                                     try {
-                                        pairingClient.respondToInvitation(token, "accept", pendingConsents)
+                                        if (isSignedIn) {
+                                            pairingClient.respondToInvitation(token, "accept", pendingConsents)
+                                        } else {
+                                            val tokens = pairingClient.onboardWithInvitation(
+                                                tokenOrPayload = token,
+                                                motherName = motherName,
+                                                languageCode = language.code,
+                                                permissions = pendingConsents
+                                            )
+                                            preferencesStore.accessToken = tokens.accessToken
+                                            preferencesStore.refreshToken = tokens.refreshToken
+                                            preferencesStore.authUserName = tokens.userName
+                                            isSignedIn = true
+                                        }
                                         validatedInvite = null
                                         pendingToken = null
                                         manualCode = ""
