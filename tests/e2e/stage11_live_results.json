@@ -1,0 +1,110 @@
+{
+  "timestamp": "2026-12-26T15:58:13Z",
+  "total": 17,
+  "passed": 17,
+  "failed": 0,
+  "checks": [
+    {
+      "area": "service",
+      "name": "health_live_postgres",
+      "ok": true,
+      "detail": "status=ok mock=False db=connected"
+    },
+    {
+      "area": "auth_pairing",
+      "name": "qr_pair_accepted",
+      "ok": true,
+      "detail": "rel_id_len=36"
+    },
+    {
+      "area": "voice_live",
+      "name": "turn_1_en-IN",
+      "ok": true,
+      "detail": "http=200 ms=2551 lang=en-IN chat_provider=sarvam has_audio=True music_action=False"
+    },
+    {
+      "area": "voice_live",
+      "name": "turn_2_kn-IN",
+      "ok": true,
+      "detail": "http=200 ms=5418 lang=kn-IN chat_provider=sarvam has_audio=True music_action=False"
+    },
+    {
+      "area": "voice_live",
+      "name": "turn_3_hi-IN",
+      "ok": true,
+      "detail": "http=200 ms=2892 lang=hi-IN chat_provider=sarvam has_audio=True music_action=False"
+    },
+    {
+      "area": "voice_live",
+      "name": "turn_4_en-IN",
+      "ok": true,
+      "detail": "http=200 ms=9439 lang=en-IN chat_provider=sarvam has_audio=True music_action=True"
+    },
+    {
+      "area": "voice_live",
+      "name": "turn_5_en-IN",
+      "ok": true,
+      "detail": "http=200 ms=4148 lang=en-IN chat_provider=sarvam has_audio=True music_action=False"
+    },
+    {
+      "area": "idempotency",
+      "name": "voice_turn_replay_safe",
+      "ok": true,
+      "detail": "http=200/200"
+    },
+    {
+      "area": "music",
+      "name": "list_and_isolation",
+      "ok": true,
+      "detail": "mother_total=1 stranger_total=0"
+    },
+    {
+      "area": "travel",
+      "name": "no_fake_booking_unconfigured",
+      "ok": true,
+      "detail": "http=200 status=options_available"
+    },
+    {
+      "area": "reminders",
+      "name": "creator_leak_blocked",
+      "ok": true,
+      "detail": "http=400"
+    },
+    {
+      "area": "reminders",
+      "name": "invalid_time_rejected",
+      "ok": true,
+      "detail": "http=400"
+    },
+    {
+      "area": "reminders",
+      "name": "son_crud_and_mother_sync",
+      "ok": true,
+      "detail": "edit=200 sync=200 cancel=200"
+    },
+    {
+      "area": "reminders",
+      "name": "stranger_isolated",
+      "ok": true,
+      "detail": "stranger_total=0"
+    },
+    {
+      "area": "safety",
+      "name": "trusted_contact_validation_and_auth",
+      "ok": true,
+      "detail": "bad_phone=422 stranger_del=404"
+    },
+    {
+      "area": "safety",
+      "name": "help_lifecycle_honest_dialer_and_push",
+      "ok": true,
+      "detail": "dial_status=contact_attempted push=pending_no_push_provider son_total=1 stranger_total=0"
+    },
+    {
+      "area": "dashboard_isolation",
+      "name": "stranger_blocked_conversations_and_activity",
+      "ok": true,
+      "detail": "conv_http=200 act_http=200"
+    }
+  ]
+}
