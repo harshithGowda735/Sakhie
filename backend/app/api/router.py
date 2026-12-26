@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.routes.auth import router as auth_router
 from app.api.routes.conversations import router as conversations_router
 from app.api.routes.family_messages import router as family_messages_router
+from app.api.routes.family_reminders import router as family_reminders_router
 from app.api.routes.family_visibility import router as family_visibility_router
 from app.api.routes.health import router as health_router
 from app.api.routes.medicine import router as medicine_router
@@ -25,4 +26,5 @@ api_router.include_router(medicine_router, prefix="/api/v1")
 api_router.include_router(music_router, prefix="/api/v1")
 api_router.include_router(travel_router, prefix="/api/v1")
 api_router.include_router(family_messages_router, prefix="/api/v1")
+api_router.include_router(family_reminders_router, prefix="/api/v1")
 api_router.include_router(family_visibility_router, prefix="/api/v1")

@@ -236,3 +236,42 @@ export interface PairedRelationship {
   revoked_at: string | null;
   consents: ConsentState | null;
 }
+
+export type FamilyReminderCategory = "meal" | "medicine" | "activity" | "custom";
+export type FamilyReminderScheduleType = "daily" | "weekdays" | "once";
+export type FamilyReminderStatus = "active" | "paused" | "cancelled";
+
+export interface FamilyReminderOccurrence {
+  id: string;
+  reminder_id: string;
+  reminder_version: number;
+  scheduled_at_utc: string;
+  local_timezone: string;
+  spoken_message_snapshot: string;
+  status: string;
+  synced_at: string | null;
+  notification_displayed_at: string | null;
+  speech_started_at: string | null;
+  speech_completed_at: string | null;
+  acknowledged_at: string | null;
+  error_message: string | null;
+}
+
+export interface FamilyReminder {
+  id: string;
+  relationship_id: string;
+  title: string;
+  category: FamilyReminderCategory;
+  spoken_message: string;
+  schedule_type: FamilyReminderScheduleType;
+  scheduled_local_time: string;
+  timezone: string;
+  recurrence_days: string | null;
+  start_date: string;
+  end_date: string | null;
+  status: FamilyReminderStatus;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  upcoming_occurrences: FamilyReminderOccurrence[];
+}

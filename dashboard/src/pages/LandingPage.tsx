@@ -413,6 +413,7 @@ export function LandingPage({ onStartSetup, onOpenDashboard }: Props) {
             familyName="Beta"
             hasVoiceNote={true}
             compact={true}
+            autoCycle={true}
           />
         </div>
       </section>

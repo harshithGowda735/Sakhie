@@ -6,6 +6,9 @@ import type {
   FamilyConversationDetail,
   FamilyConversationsPage,
   FamilyRelationship,
+  FamilyReminder,
+  FamilyReminderCategory,
+  FamilyReminderScheduleType,
   FamilyVoiceMessage,
   HealthStatus,
   InvitationCreateResponse,
@@ -311,5 +314,51 @@ export class SakhieWebClient {
       "/api/v1/pairing/relationships"
     );
     return data.items;
+  }
+
+  async listFamilyReminders(): Promise<FamilyReminder[]> {
+    const data = await this.request<{ items: FamilyReminder[] }>(
+      "/api/v1/family-reminders"
+    );
+    return data.items;
+  }
+
+  async createFamilyReminder(payload: {
+    relationship_id: string;
+    title: string;
+    category: FamilyReminderCategory;
+    spoken_message: string;
+    schedule_type: FamilyReminderScheduleType;
+    scheduled_local_time: string;
+    timezone: string;
+    recurrence_days?: number[];
+    start_date: string;
+  }): Promise<FamilyReminder> {
+    return this.request<FamilyReminder>("/api/v1/family-reminders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async pauseFamilyReminder(id: string): Promise<FamilyReminder> {
+    return this.request<FamilyReminder>(
+      `/api/v1/family-reminders/${encodeURIComponent(id)}/pause`,
+      { method: "POST" }
+    );
+  }
+
+  async resumeFamilyReminder(id: string): Promise<FamilyReminder> {
+    return this.request<FamilyReminder>(
+      `/api/v1/family-reminders/${encodeURIComponent(id)}/resume`,
+      { method: "POST" }
+    );
+  }
+
+  async cancelFamilyReminder(id: string): Promise<FamilyReminder> {
+    return this.request<FamilyReminder>(
+      `/api/v1/family-reminders/${encodeURIComponent(id)}/cancel`,
+      { method: "POST" }
+    );
   }
 }

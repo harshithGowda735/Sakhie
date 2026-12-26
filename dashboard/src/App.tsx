@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  Bell,
   Home,
   LogIn,
   LogOut,
@@ -26,6 +27,7 @@ import { MessagesPage } from "./pages/MessagesPage";
 import { ConversationsPage } from "./pages/ConversationsPage";
 import { ActivityPage } from "./pages/ActivityPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
+import { RemindersPage } from "./pages/RemindersPage";
 import { FamilyConnectionPage } from "./pages/FamilyConnectionPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
@@ -35,6 +37,7 @@ type Page =
   | "connection"
   | "record"
   | "messages"
+  | "reminders"
   | "conversations"
   | "activity"
   | "payments"
@@ -208,6 +211,13 @@ export function App() {
             Voice Notes
           </button>
           <button
+            className={`nav-btn ${page === "reminders" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("reminders")}
+          >
+            <Bell size={18} aria-hidden="true" />
+            Reminders
+          </button>
+          <button
             className={`nav-btn ${page === "conversations" && !showAuthScreen ? "active" : ""}`}
             onClick={() => go("conversations")}
           >
@@ -320,6 +330,10 @@ export function App() {
                   error={error}
                   onRefresh={() => void refreshData()}
                 />
+              )}
+
+              {page === "reminders" && (
+                <RemindersPage client={client} relationship={primaryRelationship} />
               )}
 
               {page === "conversations" && (

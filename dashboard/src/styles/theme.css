@@ -711,13 +711,13 @@ body {
 }
 
 .pp-device {
-  height: min(520px, 68vh);
-  aspect-ratio: 9 / 19.5;
+  height: min(465px, 62vh);
+  aspect-ratio: 9 / 16.5;
   max-width: 100%;
   background: var(--bg-ivory);
   color: var(--text-espresso);
   border: 5px solid #16201a;
-  border-radius: 28px;
+  border-radius: 26px;
   overflow: hidden;
   display: flex;
   flex-direction: column;

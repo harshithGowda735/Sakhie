@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, Mic, Phone, Play, Pause, Volume2 } from "lucide-react";
 
 export type PhonePreviewState =
@@ -17,6 +17,7 @@ interface PhonePreviewProps {
   defaultState?: PhonePreviewState;
   defaultLanguage?: PhoneLanguage;
   compact?: boolean;
+  autoCycle?: boolean;
 }
 
 const STATE_LABELS: Array<{ key: PhonePreviewState; label: string }> = [
@@ -114,11 +115,29 @@ export function PhonePreview({
   hasVoiceNote = true,
   defaultState = "idle",
   defaultLanguage = "hi-IN",
-  compact = false
+  compact = false,
+  autoCycle = false
 }: PhonePreviewProps) {
   const [state, setState] = useState<PhonePreviewState>(defaultState);
   const [lang, setLang] = useState<PhoneLanguage>(defaultLanguage);
   const [playingNote, setPlayingNote] = useState(false);
+
+  useEffect(() => {
+    if (!autoCycle) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const order: PhonePreviewState[] = ["idle", "listening", "speaking", "reminder", "story"];
+    const timer = window.setInterval(() => {
+      setState((prev) => {
+        const nextIdx = (order.indexOf(prev) + 1) % order.length;
+        return order[nextIdx];
+      });
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [autoCycle]);
 
   const c = COPY[lang];
 

@@ -811,3 +811,104 @@ class MedicineReminderOccurrence(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
+
+
+class FamilyReminder(Base):
+    """Son-created, mother-received daily reminder (meal, medicine, activity, custom).
+
+    Sakhie speaks ``spoken_message`` warmly without mentioning the reminder creator.
+    """
+
+    __tablename__ = "family_reminders"
+    __table_args__ = (
+        Index("ix_fam_rem_rel_status", "relationship_id", "status"),
+        Index("ix_fam_rem_mother_status", "recipient_mother_id", "status"),
+        Index("ix_fam_rem_son", "created_by_son_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    relationship_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("family_relationships.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    created_by_son_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    recipient_mother_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    category: Mapped[str] = mapped_column(String(24), nullable=False, default="custom")
+    spoken_message: Mapped[str] = mapped_column(String(300), nullable=False)
+    schedule_type: Mapped[str] = mapped_column(String(24), nullable=False, default="daily")
+    scheduled_local_time: Mapped[str] = mapped_column(String(8), nullable=False)
+    timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
+    recurrence_days: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    start_date: Mapped[str] = mapped_column(String(16), nullable=False)
+    end_date: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class FamilyReminderOccurrence(Base):
+    """Scheduled occurrence synchronized to the mother's device with honest delivery state."""
+
+    __tablename__ = "family_reminder_occurrences"
+    __table_args__ = (
+        UniqueConstraint(
+            "reminder_id",
+            "scheduled_at_utc",
+            name="uq_fam_occ_reminder_sched_utc",
+        ),
+        Index(
+            "ix_fam_occ_mother_status_sched",
+            "recipient_mother_id",
+            "status",
+            "scheduled_at_utc",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    reminder_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("family_reminders.id", ondelete="CASCADE"), nullable=False
+    )
+    recipient_mother_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    reminder_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    scheduled_at_utc: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    local_timezone: Mapped[str] = mapped_column(String(64), nullable=False)
+    spoken_message_snapshot: Mapped[str] = mapped_column(String(300), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="scheduled")
+    synced_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    notification_displayed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    speech_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    speech_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    acknowledged_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
