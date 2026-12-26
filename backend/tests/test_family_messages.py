@@ -119,9 +119,25 @@ def test_upload_lifecycle_idempotency_and_ownership(
     assert client.get(f"/api/v1/family/messages/{msg_id}/audio", headers=stranger_hdr).status_code == 404
     assert client.post(f"/api/v1/family/messages/{msg_id}/played", headers=stranger_hdr).status_code == 404
 
-    # Son cannot stream mother's recipient-only audio endpoint or mark it played
-    assert client.get(f"/api/v1/family/messages/{msg_id}/audio", headers=son_hdr).status_code == 404
+    # Son can replay his own sent recording WITHOUT changing status to delivered or played
+    son_replay = client.get(f"/api/v1/family/messages/{msg_id}/audio", headers=son_hdr)
+    assert son_replay.status_code == status.HTTP_200_OK
+    assert son_replay.content == wav
+    assert son_replay.headers["x-voice-message-status"] == "sent"
+    # Son CANNOT mark the mother's message as played
     assert client.post(f"/api/v1/family/messages/{msg_id}/played", headers=son_hdr).status_code == 404
+
+    # Son can list his relationships and sent messages
+    rels = client.get("/api/v1/family/relationships", headers=son_hdr)
+    assert rels.status_code == status.HTTP_200_OK
+    assert len(rels.json()["items"]) == 1
+    assert rels.json()["items"][0]["elderly_name"] == "Lakshmi"
+
+    sent = client.get("/api/v1/family/messages/sent", headers=son_hdr)
+    assert sent.status_code == status.HTTP_200_OK
+    assert sent.json()["total"] == 1
+    assert sent.json()["unplayed_count"] == 1
+    assert sent.json()["played_count"] == 0
 
     # Mother lists unread messages
     listed = client.get("/api/v1/family/messages?unread_only=true", headers=mother_hdr)

@@ -7,8 +7,10 @@ from app.api.deps import require_dev_user_id
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.schemas.family_message import (
+    FamilyRelationshipListResponse,
     FamilyVoiceMessageListResponse,
     FamilyVoiceMessageResponse,
+    SentVoiceMessageListResponse,
 )
 from app.services.audio_storage import AudioStorage, LocalAudioStorage
 from app.services.family_message_service import (
@@ -17,10 +19,22 @@ from app.services.family_message_service import (
     get_message_audio,
     get_message_metadata,
     list_received_messages,
+    list_sent_messages,
+    list_user_relationships,
     to_message_response,
 )
 
-router = APIRouter(prefix="/family/messages", tags=["family-messages"])
+router = APIRouter(prefix="/family", tags=["family-messages"])
+
+
+@router.get("/relationships", response_model=FamilyRelationshipListResponse)
+def get_family_relationships(
+    user_id: str = Depends(require_dev_user_id),
+    db: Session = Depends(get_db),
+) -> FamilyRelationshipListResponse:
+    """List authorized family relationships for the active user."""
+    items = list_user_relationships(db=db, user_id=user_id)
+    return FamilyRelationshipListResponse(items=items)
 
 
 def get_audio_storage(settings: Settings = Depends(get_settings)) -> AudioStorage:
@@ -29,7 +43,7 @@ def get_audio_storage(settings: Settings = Depends(get_settings)) -> AudioStorag
 
 
 @router.post(
-    "",
+    "/messages",
     response_model=FamilyVoiceMessageResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -62,7 +76,7 @@ async def upload_family_voice_message(
     return to_message_response(msg)
 
 
-@router.get("", response_model=FamilyVoiceMessageListResponse)
+@router.get("/messages", response_model=FamilyVoiceMessageListResponse)
 def get_family_voice_messages(
     unread_only: bool = Query(default=False),
     limit: int = Query(default=20, ge=1, le=100),
@@ -87,7 +101,31 @@ def get_family_voice_messages(
     )
 
 
-@router.get("/{message_id}", response_model=FamilyVoiceMessageResponse)
+@router.get("/messages/sent", response_model=SentVoiceMessageListResponse)
+def get_sent_family_voice_messages(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    sender_user_id: str = Depends(require_dev_user_id),
+    db: Session = Depends(get_db),
+) -> SentVoiceMessageListResponse:
+    """List voice messages sent by the son (newest-first) with played/unplayed counts."""
+    items, total, unplayed_count, played_count = list_sent_messages(
+        db=db,
+        sender_user_id=sender_user_id,
+        limit=limit,
+        offset=offset,
+    )
+    return SentVoiceMessageListResponse(
+        items=[to_message_response(m) for m in items],
+        total=total,
+        unplayed_count=unplayed_count,
+        played_count=played_count,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get("/messages/{message_id}", response_model=FamilyVoiceMessageResponse)
 def get_family_voice_message(
     message_id: str,
     user_id: str = Depends(require_dev_user_id),
@@ -98,22 +136,22 @@ def get_family_voice_message(
     return to_message_response(msg)
 
 
-@router.get("/{message_id}/audio")
+@router.get("/messages/{message_id}/audio")
 def stream_family_voice_message_audio(
     message_id: str,
-    recipient_user_id: str = Depends(require_dev_user_id),
+    user_id: str = Depends(require_dev_user_id),
     db: Session = Depends(get_db),
     storage: AudioStorage = Depends(get_audio_storage),
 ) -> Response:
-    """Stream the original preserved audio recording to its intended mother only.
+    """Stream the original preserved audio recording to its recipient (mother) or sender (son).
 
-    Transitions sent -> delivered, never marks played automatically.
+    Transitions sent -> delivered ONLY for the recipient; never marks played automatically.
     """
     msg, audio_bytes = get_message_audio(
         db=db,
         storage=storage,
         message_id=message_id,
-        recipient_user_id=recipient_user_id,
+        user_id=user_id,
     )
     return Response(
         content=audio_bytes,
@@ -126,7 +164,7 @@ def stream_family_voice_message_audio(
     )
 
 
-@router.post("/{message_id}/played", response_model=FamilyVoiceMessageResponse)
+@router.post("/messages/{message_id}/played", response_model=FamilyVoiceMessageResponse)
 def mark_family_voice_message_played(
     message_id: str,
     recipient_user_id: str = Depends(require_dev_user_id),

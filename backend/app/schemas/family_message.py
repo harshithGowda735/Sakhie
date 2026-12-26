@@ -39,6 +39,35 @@ class FamilyVoiceMessageListResponse(BaseModel):
     offset: int
 
 
+class SentVoiceMessageListResponse(BaseModel):
+    """Paginated list of voice messages sent by the son."""
+
+    items: list[FamilyVoiceMessageResponse]
+    total: int
+    unplayed_count: int
+    played_count: int
+    limit: int
+    offset: int
+
+
+class FamilyRelationshipSummary(BaseModel):
+    """Authorized relationship summary connecting the son and his mother."""
+
+    id: str
+    elderly_user_id: str
+    elderly_name: str
+    caregiver_user_id: str
+    caregiver_name: str
+    relationship_label: str
+    is_primary_contact: bool
+
+
+class FamilyRelationshipListResponse(BaseModel):
+    """List of family relationships for the active user."""
+
+    items: list[FamilyRelationshipSummary]
+
+
 class FamilyMessageNotification(BaseModel):
     """Reference attached to a voice-turn response when a genuine message is available.
 

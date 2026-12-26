@@ -12,8 +12,11 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.exceptions import AppError
-from app.db.models import FamilyRelationship, FamilyVoiceMessage
-from app.schemas.family_message import FamilyVoiceMessageResponse
+from app.db.models import FamilyRelationship, FamilyVoiceMessage, User
+from app.schemas.family_message import (
+    FamilyRelationshipSummary,
+    FamilyVoiceMessageResponse,
+)
 from app.services.audio_storage import AudioStorage
 
 
@@ -274,19 +277,75 @@ def get_message_metadata(
     return msg
 
 
+def list_sent_messages(
+    db: Session,
+    sender_user_id: str,
+    limit: int = 20,
+    offset: int = 0,
+) -> tuple[list[FamilyVoiceMessage], int, int, int]:
+    """List voice messages sent by the son (newest-first) + unplayed/played counts."""
+    base_cond = [FamilyVoiceMessage.sender_user_id == sender_user_id]
+    total = db.scalar(select(func.count(FamilyVoiceMessage.id)).where(*base_cond)) or 0
+    played_count = db.scalar(
+        select(func.count(FamilyVoiceMessage.id)).where(
+            *base_cond,
+            FamilyVoiceMessage.status == "played",
+        )
+    ) or 0
+    unplayed_count = max(0, int(total) - int(played_count))
+
+    stmt = (
+        select(FamilyVoiceMessage)
+        .where(*base_cond)
+        .order_by(FamilyVoiceMessage.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    return list(db.scalars(stmt).all()), int(total), unplayed_count, int(played_count)
+
+
+def list_user_relationships(
+    db: Session,
+    user_id: str,
+) -> list[FamilyRelationshipSummary]:
+    """Return authorized family relationships involving the active user."""
+    stmt = select(FamilyRelationship).where(
+        (FamilyRelationship.caregiver_user_id == user_id)
+        | (FamilyRelationship.elderly_user_id == user_id)
+    )
+    rels = list(db.scalars(stmt).all())
+    results: list[FamilyRelationshipSummary] = []
+    for rel in rels:
+        elderly = db.get(User, rel.elderly_user_id)
+        caregiver = db.get(User, rel.caregiver_user_id)
+        results.append(
+            FamilyRelationshipSummary(
+                id=rel.id,
+                elderly_user_id=rel.elderly_user_id,
+                elderly_name=elderly.name if elderly else "Mother",
+                caregiver_user_id=rel.caregiver_user_id,
+                caregiver_name=caregiver.name if caregiver else "Family",
+                relationship_label=rel.relationship_label,
+                is_primary_contact=rel.is_primary_contact,
+            )
+        )
+    return results
+
+
 def get_message_audio(
     db: Session,
     storage: AudioStorage,
     message_id: str,
-    recipient_user_id: str,
+    user_id: str,
 ) -> tuple[FamilyVoiceMessage, bytes]:
-    """Retrieve original audio bytes for the intended mother only.
+    """Retrieve original audio bytes for the recipient (mother) or sender (son).
 
-    Transitions sent -> delivered, but NEVER marks played automatically.
+    Transitions sent -> delivered ONLY when the intended recipient retrieves it.
+    NEVER marks played automatically. Strangers receive 404.
     """
-    msg = _get_message_for_user(db, message_id, recipient_user_id, recipient_only=True)
+    msg = _get_message_for_user(db, message_id, user_id, recipient_only=False)
     audio_bytes = storage.get(msg.storage_key)
-    if msg.status == "sent":
+    if msg.recipient_user_id == user_id and msg.status == "sent":
         msg.status = "delivered"
         msg.delivered_at = _utcnow()
         db.commit()

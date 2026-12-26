@@ -1,0 +1,167 @@
+import type {
+  ApiErrorBody,
+  FamilyRelationship,
+  FamilyVoiceMessage,
+  HealthStatus,
+  MemoryPreference,
+  SentMessagesPage
+} from "../types/api";
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export interface ClientConfig {
+  baseUrl: string;
+  userId?: string;
+}
+
+export function getDefaultConfig(): ClientConfig {
+  const envUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
+  const envUser = import.meta.env.VITE_DEV_USER_ID as string | undefined;
+  return {
+    baseUrl: (envUrl && envUrl.trim()) || "http://localhost:8000",
+    userId: (envUser && envUser.trim()) || ""
+  };
+}
+
+export class SakhieWebClient {
+  private baseUrl: string;
+  private userId: string;
+
+  constructor(config: ClientConfig) {
+    this.baseUrl = config.baseUrl.replace(/\/+$/, "");
+    this.userId = (config.userId || "").trim();
+  }
+
+  private headers(extra?: Record<string, string>): Record<string, string> {
+    const out: Record<string, string> = { ...(extra || {}) };
+    if (this.userId) {
+      out["X-User-Id"] = this.userId;
+    }
+    return out;
+  }
+
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    timeoutMs = 20000
+  ): Promise<T> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    if (init.signal) {
+      init.signal.addEventListener("abort", () => controller.abort(), { once: true });
+    }
+
+    try {
+      const resp = await fetch(`${this.baseUrl}${path}`, {
+        ...init,
+        headers: this.headers(init.headers as Record<string, string> | undefined),
+        signal: controller.signal
+      });
+
+      if (!resp.ok) {
+        let code = `http_${resp.status}`;
+        let message = `Request failed (${resp.status}).`;
+        try {
+          const body = (await resp.json()) as ApiErrorBody;
+          if (body.error) code = body.error;
+          if (body.message) message = body.message;
+        } catch {
+          // non-JSON body
+        }
+        throw new ApiError(resp.status, code, message);
+      }
+      return (await resp.json()) as T;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      if (err instanceof DOMException && err.name === "AbortError") {
+        throw new ApiError(504, "timeout", "The request timed out. Please try again.");
+      }
+      throw new ApiError(
+        0,
+        "network_error",
+        "Could not connect to the Sakhie server. Please check your connection."
+      );
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async checkHealth(): Promise<HealthStatus> {
+    return this.request<HealthStatus>("/health");
+  }
+
+  async listRelationships(): Promise<FamilyRelationship[]> {
+    const data = await this.request<{ items: FamilyRelationship[] }>(
+      "/api/v1/family/relationships"
+    );
+    return data.items;
+  }
+
+  async listSentMessages(limit = 50, offset = 0): Promise<SentMessagesPage> {
+    return this.request<SentMessagesPage>(
+      `/api/v1/family/messages/sent?limit=${limit}&offset=${offset}`
+    );
+  }
+
+  async uploadVoiceMessage(
+    wavBlob: Blob,
+    relationshipId: string,
+    idempotencyKey: string
+  ): Promise<FamilyVoiceMessage> {
+    const form = new FormData();
+    form.append("audio", wavBlob, "voice_message.wav");
+    form.append("relationship_id", relationshipId);
+    form.append("idempotency_key", idempotencyKey);
+
+    return this.request<FamilyVoiceMessage>(
+      "/api/v1/family/messages",
+      {
+        method: "POST",
+        body: form
+      },
+      45000
+    );
+  }
+
+  async fetchMessageAudioBlob(audioEndpoint: string): Promise<Blob> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 30000);
+    try {
+      const resp = await fetch(`${this.baseUrl}${audioEndpoint}`, {
+        method: "GET",
+        headers: this.headers(),
+        signal: controller.signal
+      });
+      if (!resp.ok) {
+        throw new ApiError(resp.status, "audio_unavailable", "Unable to load audio recording.");
+      }
+      return await resp.blob();
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw new ApiError(0, "network_error", "Unable to download audio recording.");
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async getMemoryPreference(): Promise<MemoryPreference> {
+    return this.request<MemoryPreference>("/api/v1/memories/preferences");
+  }
+
+  async updateMemoryPreference(memoryEnabled: boolean): Promise<MemoryPreference> {
+    return this.request<MemoryPreference>("/api/v1/memories/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ memory_enabled: memoryEnabled })
+    });
+  }
+}
