@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   Mic,
   PhoneCall,
+  PlayCircle,
   QrCode,
   Settings,
   ShieldAlert,
@@ -30,11 +31,13 @@ import { ActivityPage } from "./pages/ActivityPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { RemindersPage } from "./pages/RemindersPage";
 import { SafetyPage } from "./pages/SafetyPage";
+import { DemoPage } from "./pages/DemoPage";
 import { FamilyConnectionPage } from "./pages/FamilyConnectionPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 type Page =
   | "landing"
+  | "demo"
   | "dashboard"
   | "connection"
   | "record"
@@ -61,9 +64,12 @@ export function App() {
   );
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [showAuthScreen, setShowAuthScreen] = useState(false);
-  const [page, setPage] = useState<Page>(() =>
-    accessToken || (defaults.userId || "").trim() ? "dashboard" : "landing"
-  );
+  const [page, setPage] = useState<Page>(() => {
+    if (typeof window !== "undefined" && window.location.pathname === "/demo") {
+      return "demo";
+    }
+    return accessToken || (defaults.userId || "").trim() ? "dashboard" : "landing";
+  });
 
   const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
   const [relationships, setRelationships] = useState<FamilyRelationship[]>([]);
@@ -160,6 +166,16 @@ export function App() {
     void refreshData();
   }, [refreshData]);
 
+  // Near-real-time gentle background refresh (30s) when authenticated.
+  useEffect(() => {
+    if (!accessToken && !userId.trim()) return;
+    if (page === "landing" || page === "demo") return;
+    const id = window.setInterval(() => {
+      void refreshData();
+    }, 30000);
+    return () => window.clearInterval(id);
+  }, [accessToken, userId, page, refreshData]);
+
   const go = (next: Page) => {
     setShowAuthScreen(false);
     setPage(next);
@@ -226,6 +242,13 @@ export function App() {
           >
             <PhoneCall size={18} aria-hidden="true" />
             Safety
+          </button>
+          <button
+            className={`nav-btn ${page === "demo" && !showAuthScreen ? "active" : ""}`}
+            onClick={() => go("demo")}
+          >
+            <PlayCircle size={18} aria-hidden="true" />
+            Demo
           </button>
           <button
             className={`nav-btn ${page === "conversations" && !showAuthScreen ? "active" : ""}`}
@@ -348,6 +371,10 @@ export function App() {
 
               {page === "safety" && (
                 <SafetyPage client={client} relationship={primaryRelationship} />
+              )}
+
+              {page === "demo" && (
+                <DemoPage onExitDemo={() => go("dashboard")} />
               )}
 
               {page === "conversations" && (
