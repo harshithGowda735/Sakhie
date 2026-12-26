@@ -19,11 +19,12 @@ htmlcov/
 *.sqlite3
 
 # Local uploaded family audio recordings
-data/
-backend/data/
+/data/
+/backend/data/
 
 # Android / Gradle build artifacts
 android/.gradle/
+android/.kotlin/
 android/build/
 android/app/build/
 android/local.properties

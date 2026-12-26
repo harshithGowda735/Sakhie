@@ -1,0 +1,250 @@
+package com.sakhie.mother.data.remote
+
+import com.sakhie.mother.data.model.FamilyMessageItem
+import com.sakhie.mother.data.model.FamilyMessageRef
+import com.sakhie.mother.data.model.FamilyMessagesPage
+import com.sakhie.mother.data.model.SakhieError
+import com.sakhie.mother.data.model.VoiceTurnResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okio.ByteString.Companion.decodeBase64
+import org.json.JSONObject
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
+
+class SakhieApiClient(
+    private val baseUrlProvider: () -> String,
+    private val userIdProvider: () -> String,
+    private val client: OkHttpClient = defaultClient()
+) {
+    private fun url(path: String): String {
+        val base = baseUrlProvider().trimEnd('/')
+        val rel = if (path.startsWith("/")) path else "/$path"
+        return "$base$rel"
+    }
+
+    private fun Request.Builder.withDevIdentity(): Request.Builder {
+        val uid = userIdProvider().trim()
+        if (uid.isNotEmpty()) {
+            header("X-User-Id", uid)
+        }
+        return this
+    }
+
+    suspend fun checkHealth(): Boolean = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url(url("/health")).get().build()
+        try {
+            client.newCall(req).execute().use { it.isSuccessful }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    suspend fun sendVoiceTurn(
+        wavBytes: ByteArray,
+        languageCode: String,
+        sessionId: String?,
+        idempotencyKey: String
+    ): VoiceTurnResult = withContext(Dispatchers.IO) {
+        val audioBody = wavBytes.toRequestBody("audio/wav".toMediaType())
+        val formBuilder = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("audio", "voice.wav", audioBody)
+            .addFormDataPart("language_code", languageCode)
+            .addFormDataPart("idempotency_key", idempotencyKey)
+        if (!sessionId.isNullOrBlank()) {
+            formBuilder.addFormDataPart("session_id", sessionId)
+        }
+
+        val req = Request.Builder()
+            .url(url("/api/v1/voice/audio-turn"))
+            .withDevIdentity()
+            .post(formBuilder.build())
+            .build()
+
+        execute(req) { body ->
+            val json = JSONObject(body)
+            val audioB64 = json.optString("audio_base64", "")
+            val decoded = audioB64.decodeBase64()?.toByteArray()
+                ?: throw SakhieError(SakhieError.ErrorKind.SERVER_ERROR, "Invalid audio payload")
+            val fmObj = json.optJSONObject("family_message")
+            val fmRef = fmObj?.let {
+                FamilyMessageRef(
+                    available = it.optBoolean("available", false),
+                    unreadCount = it.optInt("unread_count", 0),
+                    messageId = it.optStringOrNull("message_id"),
+                    senderName = it.optStringOrNull("sender_name"),
+                    audioEndpoint = it.optStringOrNull("audio_endpoint"),
+                    durationSeconds = if (it.isNull("duration_seconds")) null else it.optDouble("duration_seconds"),
+                    status = it.optStringOrNull("status")
+                )
+            }
+            VoiceTurnResult(
+                requestId = json.optString("request_id"),
+                sessionId = json.optString("session_id"),
+                transcript = json.optString("transcript"),
+                detectedLanguage = json.optString("detected_language", languageCode),
+                replyText = json.optString("reply_text"),
+                audioBytes = decoded,
+                isMock = json.optBoolean("is_mock", false),
+                familyMessage = fmRef
+            )
+        }
+    }
+
+    suspend fun listFamilyMessages(
+        unreadOnly: Boolean = false,
+        limit: Int = 50,
+        offset: Int = 0
+    ): FamilyMessagesPage = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url(url("/api/v1/family/messages?unread_only=$unreadOnly&limit=$limit&offset=$offset"))
+            .withDevIdentity()
+            .get()
+            .build()
+
+        execute(req) { body ->
+            val json = JSONObject(body)
+            val arr = json.optJSONArray("items")
+            val items = mutableListOf<FamilyMessageItem>()
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    items.add(parseFamilyMessageItem(obj))
+                }
+            }
+            FamilyMessagesPage(
+                items = items,
+                total = json.optInt("total", items.size),
+                unreadCount = json.optInt("unread_count", 0)
+            )
+        }
+    }
+
+    suspend fun downloadFamilyMessageAudio(audioEndpoint: String): ByteArray =
+        withContext(Dispatchers.IO) {
+            val req = Request.Builder()
+                .url(url(audioEndpoint))
+                .withDevIdentity()
+                .get()
+                .build()
+            try {
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        throw mapHttpError(resp.code, resp.body?.string().orEmpty())
+                    }
+                    val bytes = resp.body?.bytes()
+                        ?: throw SakhieError(SakhieError.ErrorKind.EMPTY_MESSAGE, "Empty audio")
+                    if (bytes.isEmpty()) {
+                        throw SakhieError(SakhieError.ErrorKind.EMPTY_MESSAGE, "Empty audio")
+                    }
+                    bytes
+                }
+            } catch (e: SakhieError) {
+                throw e
+            } catch (e: Exception) {
+                throw mapException(e)
+            }
+        }
+
+    suspend fun acknowledgeMessagePlayed(messageId: String): FamilyMessageItem =
+        withContext(Dispatchers.IO) {
+            val emptyBody = ByteArray(0).toRequestBody("application/json".toMediaType())
+            val req = Request.Builder()
+                .url(url("/api/v1/family/messages/$messageId/played"))
+                .withDevIdentity()
+                .post(emptyBody)
+                .build()
+
+            execute(req) { body -> parseFamilyMessageItem(JSONObject(body)) }
+        }
+
+    suspend fun endSession(sessionId: String) = withContext(Dispatchers.IO) {
+        val emptyBody = ByteArray(0).toRequestBody("application/json".toMediaType())
+        val req = Request.Builder()
+            .url(url("/api/v1/conversations/sessions/$sessionId/end"))
+            .withDevIdentity()
+            .post(emptyBody)
+            .build()
+        try {
+            client.newCall(req).execute().close()
+        } catch (_: Exception) {
+            // Non-fatal on app exit/reset.
+        }
+    }
+
+    private fun parseFamilyMessageItem(obj: JSONObject): FamilyMessageItem {
+        return FamilyMessageItem(
+            id = obj.getString("id"),
+            relationshipId = obj.optString("relationship_id"),
+            senderUserId = obj.optString("sender_user_id"),
+            contentType = obj.optString("content_type", "audio/wav"),
+            fileSizeBytes = obj.optInt("file_size_bytes", 0),
+            durationSeconds = if (obj.isNull("duration_seconds")) null else obj.optDouble("duration_seconds"),
+            status = obj.optString("status", "sent"),
+            audioEndpoint = obj.getString("audio_endpoint"),
+            createdAt = obj.optString("created_at")
+        )
+    }
+
+    private fun <T> execute(request: Request, parser: (String) -> T): T {
+        try {
+            client.newCall(request).execute().use { resp ->
+                val bodyStr = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    throw mapHttpError(resp.code, bodyStr)
+                }
+                return parser(bodyStr)
+            }
+        } catch (e: SakhieError) {
+            throw e
+        } catch (e: Exception) {
+            throw mapException(e)
+        }
+    }
+
+    private fun mapHttpError(code: Int, body: String): SakhieError {
+        val kind = when (code) {
+            401, 403 -> SakhieError.ErrorKind.UNAUTHORIZED
+            400, 413, 415, 422 -> SakhieError.ErrorKind.INVALID_AUDIO
+            504 -> SakhieError.ErrorKind.TIMEOUT
+            else -> SakhieError.ErrorKind.SERVER_ERROR
+        }
+        val msg = try {
+            JSONObject(body).optString("message").ifBlank { "HTTP $code" }
+        } catch (_: Exception) {
+            "HTTP $code"
+        }
+        return SakhieError(kind, msg)
+    }
+
+    private fun mapException(e: Exception): SakhieError {
+        return when (e) {
+            is SocketTimeoutException -> SakhieError(SakhieError.ErrorKind.TIMEOUT, "Request timed out")
+            is UnknownHostException -> SakhieError(SakhieError.ErrorKind.NO_INTERNET, "No internet connection")
+            is IOException -> SakhieError(SakhieError.ErrorKind.NO_INTERNET, e.message ?: "Network error")
+            else -> SakhieError(SakhieError.ErrorKind.UNKNOWN, e.message ?: "Unexpected error")
+        }
+    }
+
+    private fun JSONObject.optStringOrNull(key: String): String? {
+        return if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
+    }
+
+    companion object {
+        fun defaultClient(): OkHttpClient {
+            return OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(45, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .build()
+        }
+    }
+}
