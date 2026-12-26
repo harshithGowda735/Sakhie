@@ -4,9 +4,19 @@ import type { FamilyRelationship, SentMessagesPage } from "./types/api";
 import { DashboardPage } from "./pages/DashboardPage";
 import { RecordMessagePage } from "./pages/RecordMessagePage";
 import { MessagesPage } from "./pages/MessagesPage";
+import { ConversationsPage } from "./pages/ConversationsPage";
+import { ActivityPage } from "./pages/ActivityPage";
+import { PaymentsPage } from "./pages/PaymentsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
-type Page = "dashboard" | "record" | "messages" | "settings";
+type Page =
+  | "dashboard"
+  | "record"
+  | "messages"
+  | "conversations"
+  | "activity"
+  | "payments"
+  | "settings";
 
 export function App() {
   const defaults = useMemo(() => getDefaultConfig(), []);
@@ -17,6 +27,8 @@ export function App() {
   const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
   const [relationships, setRelationships] = useState<FamilyRelationship[]>([]);
   const [sentPage, setSentPage] = useState<SentMessagesPage | null>(null);
+  const [pendingPaymentsCount, setPendingPaymentsCount] = useState<number>(0);
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,12 +52,14 @@ export function App() {
         return;
       }
 
-      const [rels, sent] = await Promise.all([
+      const [rels, sent, payments] = await Promise.all([
         client.listRelationships(),
-        client.listSentMessages()
+        client.listSentMessages(),
+        client.listPaymentRequests(1, 0, "pending_review").catch(() => null)
       ]);
       setRelationships(rels);
       setSentPage(sent);
+      setPendingPaymentsCount(payments?.pending_count ?? 0);
     } catch (err) {
       setBackendHealthy(false);
       setError(
@@ -87,6 +101,24 @@ export function App() {
               onClick={() => setPage("messages")}
             >
               Messages
+            </button>
+            <button
+              className={`nav-btn ${page === "conversations" ? "active" : ""}`}
+              onClick={() => setPage("conversations")}
+            >
+              Conversations
+            </button>
+            <button
+              className={`nav-btn ${page === "activity" ? "active" : ""}`}
+              onClick={() => setPage("activity")}
+            >
+              Activity
+            </button>
+            <button
+              className={`nav-btn ${page === "payments" ? "active" : ""}`}
+              onClick={() => setPage("payments")}
+            >
+              Payments{pendingPaymentsCount > 0 ? ` (${pendingPaymentsCount})` : ""}
             </button>
             <button
               className={`nav-btn ${page === "settings" ? "active" : ""}`}
@@ -142,6 +174,35 @@ export function App() {
             loading={loading}
             error={error}
             onRefresh={() => void refreshData()}
+          />
+        )}
+
+        {page === "conversations" && (
+          <ConversationsPage
+            client={client}
+            initialSessionId={selectedConversationId}
+            onClearInitialSession={() => setSelectedConversationId(null)}
+          />
+        )}
+
+        {page === "activity" && (
+          <ActivityPage
+            client={client}
+            onOpenConversation={(sessionId) => {
+              setSelectedConversationId(sessionId);
+              setPage("conversations");
+            }}
+          />
+        )}
+
+        {page === "payments" && (
+          <PaymentsPage
+            client={client}
+            onOpenConversation={(sessionId) => {
+              setSelectedConversationId(sessionId);
+              setPage("conversations");
+            }}
+            onUpdated={() => void refreshData()}
           />
         )}
 

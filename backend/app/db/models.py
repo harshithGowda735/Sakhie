@@ -339,3 +339,113 @@ class FamilyVoiceMessage(Base):
     played_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+
+class FamilyActivityEvent(Base):
+    """Traceable activity timeline entry linked to a verified family relationship."""
+
+    __tablename__ = "family_activity_events"
+    __table_args__ = (
+        Index(
+            "ix_family_activity_rel_created",
+            "relationship_id",
+            "created_at",
+        ),
+        Index(
+            "ix_family_activity_elderly_created",
+            "elderly_user_id",
+            "created_at",
+        ),
+        Index(
+            "ix_family_activity_session",
+            "session_id",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    relationship_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("family_relationships.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    elderly_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    session_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("conversation_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    event_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("conversation_events.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    action_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    source: Mapped[str] = mapped_column(String(24), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    summary_text: Mapped[str] = mapped_column(Text, nullable=False)
+    user_utterance: Mapped[str | None] = mapped_column(Text, nullable=True)
+    understood_intent: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class PaymentRequest(Base):
+    """Payment request recorded for human review ONLY (never auto-executed)."""
+
+    __tablename__ = "payment_requests"
+    __table_args__ = (
+        Index(
+            "ix_payment_req_rel_status_created",
+            "relationship_id",
+            "status",
+            "created_at",
+        ),
+        Index(
+            "ix_payment_req_elderly_created",
+            "elderly_user_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    relationship_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("family_relationships.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    elderly_user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    session_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("conversation_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    activity_event_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("family_activity_events.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    source_utterance: Mapped[str] = mapped_column(Text, nullable=False)
+    payee_or_description: Mapped[str] = mapped_column(String(255), nullable=False)
+    amount_text: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="pending_review"
+    )
+    reviewed_by_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    execution_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )

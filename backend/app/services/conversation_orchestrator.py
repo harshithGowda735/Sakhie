@@ -22,6 +22,10 @@ from app.services.family_message_intent import (
     is_family_message_request,
 )
 from app.services.family_message_service import list_received_messages
+from app.services.family_visibility_service import (
+    record_activity_event,
+    record_payment_request,
+)
 from app.services.memory_confirmation import (
     classify_confirmation_reply,
     confirmation_clarify_reply,
@@ -38,6 +42,10 @@ from app.services.memory_service import (
     list_pending_memories,
     reject_pending_memory,
     upsert_memory,
+)
+from app.services.payment_safety import (
+    build_payment_safety_reply,
+    detect_payment_request,
 )
 
 logger = get_logger("sakhie.conversation.orchestrator")
@@ -132,7 +140,7 @@ class ConversationOrchestrator:
                             reply_text = f"{reply_text} {next_prompt}"
 
                     db.commit()
-                    persist_conversation_turn(
+                    user_ev, _assistant_ev = persist_conversation_turn(
                         db=db,
                         session=session,
                         language_code=language_code,
@@ -141,6 +149,21 @@ class ConversationOrchestrator:
                         is_mock=is_mock,
                         idempotency_key=idempotency_key,
                     )
+                    try:
+                        record_activity_event(
+                            db=db,
+                            elderly_user_id=user_id,
+                            action_type="memory_confirmation",
+                            source="mother",
+                            status_value="completed",
+                            summary_text=f"Confirmed family memory: {saved_mem.key} = {saved_mem.value}",
+                            session_id=session.id,
+                            event_id=user_ev.id,
+                            user_utterance=transcript,
+                            understood_intent="confirm_memory",
+                        )
+                    except Exception:
+                        logger.warning("Failed to record memory confirmation activity")
                     return OrchestratedTurnResult(
                         session_id=session.id,
                         reply_text=reply_text,
@@ -154,6 +177,7 @@ class ConversationOrchestrator:
 
                 if decision == "reject":
                     rejected_val = pending_row.value
+                    rejected_key = pending_row.key
                     reject_pending_memory(db, pending_row.id, user_id)
                     session.awaiting_pending_memory_id = None
                     reply_text = confirmation_rejected_reply(rejected_val, language_code)
@@ -167,7 +191,7 @@ class ConversationOrchestrator:
                             reply_text = f"{reply_text} {next_prompt}"
 
                     db.commit()
-                    persist_conversation_turn(
+                    user_ev, _assistant_ev = persist_conversation_turn(
                         db=db,
                         session=session,
                         language_code=language_code,
@@ -176,6 +200,21 @@ class ConversationOrchestrator:
                         is_mock=is_mock,
                         idempotency_key=idempotency_key,
                     )
+                    try:
+                        record_activity_event(
+                            db=db,
+                            elderly_user_id=user_id,
+                            action_type="memory_rejection",
+                            source="mother",
+                            status_value="completed",
+                            summary_text=f"Rejected family memory candidate: {rejected_key} = {rejected_val}",
+                            session_id=session.id,
+                            event_id=user_ev.id,
+                            user_utterance=transcript,
+                            understood_intent="reject_memory",
+                        )
+                    except Exception:
+                        logger.warning("Failed to record memory rejection activity")
                     return OrchestratedTurnResult(
                         session_id=session.id,
                         reply_text=reply_text,
@@ -251,7 +290,7 @@ class ConversationOrchestrator:
                         unread_count=0,
                     )
 
-                persist_conversation_turn(
+                user_ev, _assistant_ev = persist_conversation_turn(
                     db=db,
                     session=session,
                     language_code=language_code,
@@ -260,6 +299,26 @@ class ConversationOrchestrator:
                     is_mock=is_mock,
                     idempotency_key=idempotency_key,
                 )
+                try:
+                    summary = (
+                        f"Checked family voice messages: {unread_count} unread message(s) found."
+                        if unread_msgs
+                        else "Checked family voice messages: no new messages."
+                    )
+                    record_activity_event(
+                        db=db,
+                        elderly_user_id=user_id,
+                        action_type="family_message_check",
+                        source="mother",
+                        status_value="completed",
+                        summary_text=summary,
+                        session_id=session.id,
+                        event_id=user_ev.id,
+                        user_utterance=transcript,
+                        understood_intent="check_family_messages",
+                    )
+                except Exception:
+                    logger.warning("Failed to record family message check activity")
                 return OrchestratedTurnResult(
                     session_id=session.id,
                     reply_text=reply_text,
@@ -269,6 +328,45 @@ class ConversationOrchestrator:
                     extracted_memories_count=0,
                     pending_confirmation_memories=0,
                     family_message=fm_note,
+                )
+
+        # 3C. Strict payment safety guard (NEVER auto-execute payments from voice).
+        if user_id:
+            payment_req = detect_payment_request(transcript)
+            if payment_req is not None:
+                reply_text = build_payment_safety_reply(
+                    payee_or_description=payment_req.payee_or_description,
+                    language_code=language_code,
+                )
+                user_ev, _assistant_ev = persist_conversation_turn(
+                    db=db,
+                    session=session,
+                    language_code=language_code,
+                    user_text=transcript,
+                    assistant_text=reply_text,
+                    is_mock=is_mock,
+                    idempotency_key=idempotency_key,
+                )
+                try:
+                    record_payment_request(
+                        db=db,
+                        elderly_user_id=user_id,
+                        source_utterance=payment_req.source_utterance,
+                        payee_or_description=payment_req.payee_or_description,
+                        amount_text=payment_req.amount_text,
+                        session_id=session.id,
+                        event_id=user_ev.id,
+                    )
+                except Exception:
+                    logger.warning("Failed to record payment request activity")
+                return OrchestratedTurnResult(
+                    session_id=session.id,
+                    reply_text=reply_text,
+                    chat_request_id=None,
+                    chat_model="payment-safety-guard",
+                    retrieved_memory_ids=[],
+                    extracted_memories_count=0,
+                    pending_confirmation_memories=0,
                 )
 
         # 4. Load bounded recent conversation history.

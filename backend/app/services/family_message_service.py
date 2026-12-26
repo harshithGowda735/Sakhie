@@ -18,6 +18,7 @@ from app.schemas.family_message import (
     FamilyVoiceMessageResponse,
 )
 from app.services.audio_storage import AudioStorage
+from app.services.family_visibility_service import record_activity_event
 
 
 @dataclass(frozen=True)
@@ -194,6 +195,19 @@ def create_voice_message(
         db.add(msg)
         db.commit()
         db.refresh(msg)
+        try:
+            record_activity_event(
+                db=db,
+                elderly_user_id=rel.elderly_user_id,
+                relationship_id=rel.id,
+                action_type="voice_message_sent",
+                source="son",
+                status_value="completed",
+                summary_text="Son sent a genuine voice message.",
+                understood_intent="send_voice_message",
+            )
+        except Exception:
+            pass
         return msg, False
     except Exception:
         db.rollback()
@@ -368,4 +382,17 @@ def acknowledge_message_played(
         msg.played_at = now
         db.commit()
         db.refresh(msg)
+        try:
+            record_activity_event(
+                db=db,
+                elderly_user_id=msg.recipient_user_id,
+                relationship_id=msg.relationship_id,
+                action_type="voice_message_played",
+                source="mother",
+                status_value="completed",
+                summary_text="Mother listened to a voice message from her son.",
+                understood_intent="play_voice_message",
+            )
+        except Exception:
+            pass
     return msg

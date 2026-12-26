@@ -52,3 +52,119 @@ export interface ApiErrorBody {
   error?: string;
   message?: string;
 }
+
+export type ActivitySource = "mother" | "son" | "sakhie";
+export type ActivityStatus =
+  | "requested"
+  | "accepted"
+  | "completed"
+  | "failed"
+  | "awaiting_approval"
+  | "rejected"
+  | "cancelled";
+
+export type PaymentRequestStatus =
+  | "pending_review"
+  | "approved_for_future"
+  | "rejected"
+  | "cancelled";
+
+export type PaymentDecision = "approved_for_future" | "rejected" | "cancelled";
+
+export interface FamilyConversationSummary {
+  id: string;
+  elderly_user_id: string;
+  elderly_name: string;
+  language_code: string;
+  status: string;
+  is_mock: boolean;
+  message_count: number;
+  latest_text: string | null;
+  audio_retained: boolean;
+  started_at: string;
+  last_activity_at: string;
+  ended_at: string | null;
+}
+
+export interface FamilyConversationMessage {
+  id: string;
+  role: string | null;
+  event_type: string;
+  text: string;
+  language_code: string;
+  is_mock: boolean;
+  audio_retained: boolean;
+  created_at: string;
+}
+
+export interface FamilyActivityEvent {
+  id: string;
+  relationship_id: string;
+  elderly_user_id: string;
+  session_id: string | null;
+  event_id: string | null;
+  action_type: string;
+  source: ActivitySource;
+  status: ActivityStatus;
+  summary_text: string;
+  user_utterance: string | null;
+  understood_intent: string | null;
+  created_at: string;
+}
+
+export interface FamilyConversationDetail {
+  id: string;
+  elderly_user_id: string;
+  elderly_name: string;
+  language_code: string;
+  status: string;
+  is_mock: boolean;
+  audio_retained: boolean;
+  audio_note: string;
+  started_at: string;
+  last_activity_at: string;
+  ended_at: string | null;
+  messages: FamilyConversationMessage[];
+  activities: FamilyActivityEvent[];
+}
+
+export interface FamilyConversationsPage {
+  items: FamilyConversationSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface FamilyActivityPage {
+  items: FamilyActivityEvent[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface PaymentRequest {
+  id: string;
+  relationship_id: string;
+  elderly_user_id: string;
+  session_id: string | null;
+  activity_event_id: string | null;
+  source_utterance: string;
+  payee_or_description: string;
+  amount_text: string | null;
+  status: PaymentRequestStatus;
+  reviewed_by_user_id: string | null;
+  reviewed_at: string | null;
+  decision_note: string | null;
+  execution_note: string | null;
+  payment_executed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaymentRequestsPage {
+  items: PaymentRequest[];
+  total: number;
+  pending_count: number;
+  limit: number;
+  offset: number;
+}

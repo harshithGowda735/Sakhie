@@ -1,9 +1,15 @@
 import type {
   ApiErrorBody,
+  FamilyActivityPage,
+  FamilyConversationDetail,
+  FamilyConversationsPage,
   FamilyRelationship,
   FamilyVoiceMessage,
   HealthStatus,
   MemoryPreference,
+  PaymentDecision,
+  PaymentRequest,
+  PaymentRequestsPage,
   SentMessagesPage
 } from "../types/api";
 
@@ -163,5 +169,54 @@ export class SakhieWebClient {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ memory_enabled: memoryEnabled })
     });
+  }
+
+  async listConversations(limit = 30, offset = 0): Promise<FamilyConversationsPage> {
+    return this.request<FamilyConversationsPage>(
+      `/api/v1/family/conversations?limit=${limit}&offset=${offset}`
+    );
+  }
+
+  async getConversationDetail(sessionId: string): Promise<FamilyConversationDetail> {
+    return this.request<FamilyConversationDetail>(
+      `/api/v1/family/conversations/${encodeURIComponent(sessionId)}`
+    );
+  }
+
+  async listActivity(
+    limit = 40,
+    offset = 0,
+    status?: string
+  ): Promise<FamilyActivityPage> {
+    const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (status) qs.set("status", status);
+    return this.request<FamilyActivityPage>(`/api/v1/family/activity?${qs.toString()}`);
+  }
+
+  async listPaymentRequests(
+    limit = 40,
+    offset = 0,
+    status?: string
+  ): Promise<PaymentRequestsPage> {
+    const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (status) qs.set("status", status);
+    return this.request<PaymentRequestsPage>(
+      `/api/v1/family/payment-requests?${qs.toString()}`
+    );
+  }
+
+  async decidePaymentRequest(
+    requestId: string,
+    decision: PaymentDecision,
+    note?: string
+  ): Promise<PaymentRequest> {
+    return this.request<PaymentRequest>(
+      `/api/v1/family/payment-requests/${encodeURIComponent(requestId)}/decision`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, note: note || null })
+      }
+    );
   }
 }
