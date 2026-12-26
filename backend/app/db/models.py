@@ -646,3 +646,77 @@ class MusicAction(Base):
     completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+
+class TravelAction(Base):
+    """Structured travel discovery, fare estimate, and safe booking record.
+
+    NEVER stores payment credentials. Only transitions to ``confirmed`` when an
+    authorized external provider genuinely confirms the booking.
+    """
+
+    __tablename__ = "travel_actions"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "idempotency_key",
+            name="uq_travel_actions_user_idem",
+        ),
+        Index("ix_travel_actions_user_status_created", "user_id", "status", "created_at"),
+        Index("ix_travel_actions_rel_created", "family_relationship_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    session_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("conversation_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    family_relationship_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("family_relationships.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    activity_event_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("family_activity_events.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    action_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="requested"
+    )
+    source_utterance: Mapped[str] = mapped_column(Text, nullable=False)
+    pickup_location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    destination: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    provider: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    vehicle_category: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    fare_source: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    estimated_fare: Mapped[float | None] = mapped_column(Float, nullable=True)
+    quoted_fare: Mapped[float | None] = mapped_column(Float, nullable=True)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False, default="INR")
+    estimated_duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    distance_km: Mapped[float | None] = mapped_column(Float, nullable=True)
+    quote_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    provider_booking_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    confirmation_timestamp: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    booking_timestamp: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    provider_response_metadata: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )

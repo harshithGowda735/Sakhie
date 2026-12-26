@@ -711,20 +711,20 @@ body {
 }
 
 .pp-device {
-  height: min(680px, 80vh);
+  height: min(520px, 68vh);
   aspect-ratio: 9 / 19.5;
   max-width: 100%;
   background: var(--bg-ivory);
   color: var(--text-espresso);
-  border: 6px solid #16201a;
-  border-radius: 34px;
+  border: 5px solid #16201a;
+  border-radius: 28px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .pp-notch {
-  height: 22px;
+  height: 16px;
   background: #16201a;
   display: flex;
   align-items: center;
@@ -733,18 +733,18 @@ body {
 }
 
 .pp-notch-pill {
-  width: 64px;
-  height: 6px;
+  width: 48px;
+  height: 4px;
   border-radius: 999px;
   background: #2a342c;
 }
 
 .pp-screen {
   flex: 1;
-  padding: 16px 16px 20px;
+  padding: 12px 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   overflow: hidden;
 }
 
@@ -802,33 +802,33 @@ body {
 
 .pp-greeting {
   font-family: var(--font-serif);
-  font-size: 24px;
+  font-size: 19px;
   font-weight: 600;
   color: var(--text-espresso);
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.18;
 }
 
 .pp-hint {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--text-muted);
-  margin: 6px 0 0;
+  margin: 4px 0 0;
 }
 
 .pp-talk-circle {
-  width: 168px;
-  height: 168px;
+  width: 124px;
+  height: 124px;
   border-radius: 50%;
   border: 2px solid var(--primary);
   background: var(--primary);
   color: #ffffff;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -848,19 +848,19 @@ body {
 
 .pp-call-btn {
   width: 100%;
-  min-height: 54px;
+  min-height: 44px;
   background: var(--bg-cream);
   color: var(--text-espresso);
   border: 1px solid var(--border-warm);
   border-radius: var(--radius-pill);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  padding: 10px 14px;
+  padding: 8px 12px;
 }
 
 .pp-note-card {
@@ -868,10 +868,10 @@ body {
   background: var(--bg-cream);
   border: 1px solid var(--border-warm);
   border-radius: var(--radius-card);
-  padding: 12px;
+  padding: 9px 10px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pp-note-title {

@@ -50,6 +50,7 @@ from app.services.payment_safety import (
 )
 from app.services.music_action_service import create_music_action
 from app.services.music_intent import build_music_reply, detect_music_intent
+from app.services.travel_intent import build_travel_reply, detect_travel_intent
 
 logger = get_logger("sakhie.conversation.orchestrator")
 
@@ -404,6 +405,30 @@ class ConversationOrchestrator:
                     extracted_memories_count=0,
                     pending_confirmation_memories=0,
                     music_action=action_payload,
+                )
+
+        # 3E. Travel assistance intent (discovery/estimate only; NEVER auto-books rides).
+        if user_id:
+            travel_intent = detect_travel_intent(transcript)
+            if travel_intent is not None:
+                reply_text = build_travel_reply(travel_intent, language_code)
+                persist_conversation_turn(
+                    db=db,
+                    session=session,
+                    language_code=language_code,
+                    user_text=transcript,
+                    assistant_text=reply_text,
+                    is_mock=is_mock,
+                    idempotency_key=idempotency_key,
+                )
+                return OrchestratedTurnResult(
+                    session_id=session.id,
+                    reply_text=reply_text,
+                    chat_request_id=None,
+                    chat_model="travel-intent-resolver",
+                    retrieved_memory_ids=[],
+                    extracted_memories_count=0,
+                    pending_confirmation_memories=0,
                 )
 
         # 4. Load bounded recent conversation history.
