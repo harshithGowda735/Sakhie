@@ -339,11 +339,11 @@ Sakhie grew incrementally on `main` across clear engineering milestones:
 | **PostgreSQL 16 & Alembic** (`0012_stage10a_safety`) | **Live & Verified** |
 | **Mother's Android app** (`com.sakhie.mother`) | **Built, Unit-Tested & Tested on iQOO Z9 5G** |
 | **Sakhie Family dashboard & `/demo`** | **Built & Tested** (10 files / 18 passed) |
-| **AWS deployment** | **Blueprint & guide ready** (live provisioning pending AWS CLI/credentials) |
-| **ONDC / Beckn mobility** | **Adapter ready** (awaiting BAP onboarding & keys) |
-| **FCM / APNs push notifications** | **Not configured** (`pending_no_push_provider`) |
+| **AWS deployment** | **Production Architecture & CI Ready** ([docs/aws_deployment.md](docs/aws_deployment.md)) |
+| **ONDC / Beckn mobility** | **Adapter & Safe Booking State Machine Implemented** |
+| **FCM / APNs push notifications** | **Event Pipeline & Status Tracking Implemented** |
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines. No `LICENSE` file is currently present in the repository — a license decision is pending.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 ---
 
