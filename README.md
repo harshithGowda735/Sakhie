@@ -7,11 +7,6 @@ A voice-first AI companion that helps elderly parents use their Android smartpho
 - **Sakhie Android** — the mother's voice-first companion (`com.sakhie.mother`, Android 7.0+ / `minSdk 24`).
 - **Sakhie Family** — the son's web dashboard (`Today`, `Connection`, `Record`, `Voice Notes`, `Reminders`, `Chats`, `Activity`, `Safety`, `Payments`, `Settings`, and public `/demo`).
 
-![Android](https://img.shields.io/badge/Android-7.0%2B%20(minSdk%2024)-2F6B22)
-![Backend Tests](https://img.shields.io/badge/backend%20pytest-104%20passed-2F6B22)
-![Dashboard Tests](https://img.shields.io/badge/dashboard%20vitest-18%20passed-2F6B22)
-![Verified Languages](https://img.shields.io/badge/languages-KN%20%7C%20HI%20%7C%20EN-55605A)
-
 [Watch product film](https://youtu.be/FIICPBF7RFY) · [A day with Maa](#a-day-with-maa) · [What it does](#what-it-does) · [By the numbers](#by-the-numbers) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself) · [Android phone](#put-it-on-a-real-android-phone) · [Benchmarks](docs/benchmarks.md)
 
 ---
