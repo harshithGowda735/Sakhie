@@ -12,7 +12,7 @@ A voice-first AI companion that helps elderly parents use their Android smartpho
 ![Dashboard Tests](https://img.shields.io/badge/dashboard%20vitest-18%20passed-2F6B22)
 ![Verified Languages](https://img.shields.io/badge/languages-KN%20%7C%20HI%20%7C%20EN-55605A)
 
-[A day with Maa](#a-day-with-maa) · [What it does](#what-it-does) · [By the numbers](#by-the-numbers) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself) · [Android phone](#put-it-on-a-real-android-phone) · [Benchmarks](docs/benchmarks.md)
+[Watch product film](https://youtu.be/FIICPBF7RFY) · [A day with Maa](#a-day-with-maa) · [What it does](#what-it-does) · [By the numbers](#by-the-numbers) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself) · [Android phone](#put-it-on-a-real-android-phone) · [Benchmarks](docs/benchmarks.md)
 
 ---
 
@@ -54,7 +54,11 @@ Six real moments inside the Sakhie experience:
 5. **Family** — Her son reviews consent-authorized conversations, reminders, and activity in **Sakhie Family**, or records a genuine voice note played as-is on her phone (never voice-cloned).
 6. **Safety** — Maa asks for help or to call her son. `EmergencyAssistCard` opens the Android dialer (`ACTION_DIAL`) for her trusted contact without ever silently placing a call.
 
-> *Product film link will be added once the final recorded video is uploaded.*
+### Watch the product film
+
+[![Watch the Sakhie product film](https://img.youtube.com/vi/FIICPBF7RFY/maxresdefault.jpg)](https://youtu.be/FIICPBF7RFY)
+
+**▶ [Watch Sakhie on YouTube](https://youtu.be/FIICPBF7RFY)**
 
 ---
 
