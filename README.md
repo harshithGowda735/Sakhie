@@ -95,49 +95,30 @@ Ten clean routes (`Today`, `Connection`, `Record`, `Voice Notes`, `Reminders`, `
 
 ## Product screenshots
 
-Drop your captured snapshots into [`docs/assets/`](docs/assets/README.md) using the filenames below.
+Captured directly from the **Sakhie Family** web dashboard and the real **iQOO Z9 5G** Android device.
 
-### The mother's Android experience
+### Sakhie Family — Landing page & son's dashboard
 
-`[SCREENSHOT PLACEHOLDER — ANDROID HOME SCREEN · docs/assets/android-home.png]`
-*A simple voice-first home experience designed for elderly users.*
+![Sakhie Landing Page Hero](docs/assets/web-landing-hero.png)
+*Dark landing hero with the interactive `PhonePreview` cycling through Idle, Listening, Speaking, Reminder, and Story offer states.*
 
-`[SCREENSHOT PLACEHOLDER — VOICE CONVERSATION · docs/assets/android-voice-turn.png]`
-*Maa speaks naturally and receives a spoken response.*
+![Sakhie Safety Boundaries](docs/assets/web-safety-boundaries.png)
+*Safety boundaries surfaced directly on the public landing page: transparent AI, no voice payments, instant consent revocation, no medical advice.*
 
-`[SCREENSHOT PLACEHOLDER — MUSIC PLAYBACK · docs/assets/android-music.png]`
-*A voice request starts music controls on the phone.*
+![Sakhie Family Reminders](docs/assets/dashboard-reminders.png)
+*Son-managed daily reminders — Sakhie speaks them naturally without mentioning who set them up.*
 
-`[SCREENSHOT PLACEHOLDER — MEDICINE REMINDER · docs/assets/android-reminder.png]`
-*Scheduled reminders are delivered in a clear, accessible experience.*
+### The mother's Android experience (iQOO Z9 5G)
 
-`[SCREENSHOT PLACEHOLDER — TRAVEL EXPERIENCE · docs/assets/android-travel.png]`
-*Travel discovery with explicit confirmation before booking.*
+| Language Selection | QR Pairing (Kannada) | QR Pairing (Hindi) |
+|:---:|:---:|:---:|
+| ![Language Selection](docs/assets/android-language.jpg) | ![QR Pairing Kannada](docs/assets/android-pairing-kn.jpg) | ![QR Pairing Hindi](docs/assets/android-pairing-hi.jpg) |
+| *Large Kannada, Hindi, and English buttons.* | *Passwordless QR & connection-code onboarding.* | *Same simple flow in Hindi.* |
 
-`[SCREENSHOT PLACEHOLDER — EMERGENCY ASSISTANCE · docs/assets/android-emergency.png]`
-*Trusted-contact assistance with transparent `ACTION_DIAL` behaviour.*
-
-### Sakhie Family — The son's dashboard
-
-`[SCREENSHOT PLACEHOLDER — DASHBOARD OVERVIEW · docs/assets/dashboard-overview.png]`
-*An overview of Maa's day.*
-
-`[SCREENSHOT PLACEHOLDER — CONVERSATION HISTORY · docs/assets/dashboard-conversations.png]`
-*Authorized conversation history.*
-
-`[SCREENSHOT PLACEHOLDER — REMINDERS · docs/assets/dashboard-reminders.png]`
-*Family-managed reminders and their status.*
-
-`[SCREENSHOT PLACEHOLDER — ACTIVITY AND SAFETY · docs/assets/dashboard-activity-safety.png]`
-*Activity, travel, and safety visibility.*
-
-`[SCREENSHOT PLACEHOLDER — QR PAIRING · docs/assets/dashboard-qr-pairing.png]`
-*Simple family pairing through a QR code and connection code.*
-
-### Interactive demo
-
-`[SCREENSHOT PLACEHOLDER — PUBLIC DEMO · docs/assets/demo-walkthrough.png]`
-*An isolated 6-step interactive walkthrough of Sakhie's main capabilities (`/demo`).*
+| Son's Voice Note (Kannada) | Devotional Music Playback |
+|:---:|:---:|
+| ![Voice Note Kannada](docs/assets/android-voice-note-kn.jpg) | ![Music Playback](docs/assets/android-music.jpg) |
+| *Genuine 4s voice note played as-is (status: Played).* | *Krishna bhajan playing on the phone after a voice request.* |
 
 ---
 
