@@ -1,106 +1,186 @@
 # Sakhie
 
-**Listens. Understands. Remembers. Keeps families connected.**
+**Listens. Understands. Remembers. Protects. Keeps families connected.**
 
-A voice-first AI companion that helps elderly parents independently use their Android smartphones — while keeping their families connected, informed, and reassured through explicit, parent-controlled consent.
+A voice-first AI companion that helps elderly parents use their Android smartphones naturally — while giving their families quiet reassurance and control through explicit, parent-owned consent.
 
 - **Sakhie Android** — the mother's voice-first companion (`com.sakhie.mother`, Android 7.0+ / `minSdk 24`).
-- **Sakhie Family** — the son's responsive web dashboard (`Today`, `Connection`, `Record`, `Voice Notes`, `Reminders`, `Chats`, `Activity`, `Safety`, `Payments`, `Settings`, and public `/demo`).
+- **Sakhie Family** — the son's web dashboard (`Today`, `Connection`, `Record`, `Voice Notes`, `Reminders`, `Chats`, `Activity`, `Safety`, `Payments`, `Settings`, and public `/demo`).
 
-![Stage 15](https://img.shields.io/badge/stage-15%20final-2F6B22)
+![Android](https://img.shields.io/badge/Android-7.0%2B%20(minSdk%2024)-2F6B22)
 ![Backend Tests](https://img.shields.io/badge/backend%20pytest-104%20passed-2F6B22)
 ![Dashboard Tests](https://img.shields.io/badge/dashboard%20vitest-18%20passed-2F6B22)
-![Android Build](https://img.shields.io/badge/android%20gradle-build%20successful-2F6B22)
-![Languages](https://img.shields.io/badge/verified%20languages-KN%20%7C%20HI%20%7C%20EN-55605A)
+![Verified Languages](https://img.shields.io/badge/languages-KN%20%7C%20HI%20%7C%20EN-55605A)
 
-[Architecture](#how-it-works--architecture) · [By the numbers](#by-the-numbers--engineering-evidence) · [Run locally](#run-sakhie-locally) · [AWS blueprint](#production-deployment-aws) · [Interactive demo](#sakhie-family--the-sons-dashboard)
+[A day with Maa](#a-day-with-maa) · [What it does](#what-it-does) · [By the numbers](#by-the-numbers) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself) · [Android phone](#put-it-on-a-real-android-phone) · [Benchmarks](docs/benchmarks.md)
 
 ---
 
 ## The problem
 
-> *"Beta, yeh phone mujhse nahi chalta."*
+> *"Maa, did you take your medicine?"*
 >
-> *"Don't worry, Maa. Just speak to Sakhie."*
+> *"Beta, mujhe phone chalana nahi aata. Tum hi bata do."*
 
-An elderly mother has a smartphone, yet everyday tasks — navigating cluttered apps, playing a favourite bhajan, tracking medicine times, checking local travel, or calling her son quickly — still require remembering fragile sequences of taps and menus.
+Millions of families live across cities and countries. Their parents may own smartphones, yet everyday digital tasks — navigating cluttered apps, finding devotional music, keeping up with daily schedules, checking local travel, or calling family quickly — can still be frustrating.
 
-Her son lives in another city or country. He wants her to be independent, not dependent on constant tech-support calls — and he wants quiet reassurance that her day is going smoothly.
+Their children want to support them, without constantly interrupting their day or taking away their independence.
 
-Sakhie bridges that distance with dignity, simplicity, and consent.
+Sakhie bridges that distance with dignity, simplicity, and voice.
 
 ---
 
-## What Sakhie actually is
+## What is Sakhie?
 
-Sakhie is not another generic chatbot.
+Sakhie is not just another chatbot that answers questions.
 
-It is a coordinated voice-first system combining natural multilingual speech, structured action orchestration, deterministic safety guardrails, local Android execution, persistent family memory, and a consent-gated caregiver dashboard:
+It is a coordinated voice-first system that understands what a mother wants, runs safe supported actions on her Android phone, remembers relevant family context, and shares consent-authorized activity with her family.
 
-```text
-Mother speaks → Sarvam processes speech → FastAPI understands intent
-→ deterministic policy & safety checks → Android performs authorized action
-→ PostgreSQL persists result → Sakhie Family updates
-```
+- **For Maa:** speak naturally in Kannada, Hindi, or English and get help using the phone.
+- **For the son:** stay informed through **Sakhie Family** without constantly calling to check in.
+
+The mother remains in control of every consequential action and every sharing permission.
 
 ---
 
 ## A day with Maa
 
-1. **Morning** — Mother greets Sakhie in Kannada, Hindi, or English and hears a warm spoken response grounded in confirmed personal context.
-2. **Reminders** — A gentle spoken reminder fires on her phone (managed by her son on the web, spoken naturally without exposing who scheduled it).
-3. **Music** — Mother asks for a devotional song; Sakhie resolves the music intent and surfaces `MusicPlayerCard` with large Play/Pause, Next, and Stop controls.
-4. **Travel** — Mother asks for an auto to the temple; Sakhie checks destination ambiguity, surfaces `TravelActionCard`, enforces explicit confirmation before any booking, and reports provider availability honestly.
-5. **Family** — Her son opens **Sakhie Family** to review consent-authorized conversations, voice notes, reminders, and activity — or sends a genuine voice recording (never voice-cloned).
-6. **Safety** — Mother asks for help; `EmergencyAssistCard` opens the Android dialer (`ACTION_DIAL`) for her trusted contact without ever silently placing a call.
+Six real moments inside the Sakhie experience:
+
+1. **Morning** — Maa greets Sakhie in Kannada, Hindi, or English. Sakhie responds warmly in her language, grounded in confirmed personal context.
+2. **Medicine & routines** — A scheduled reminder fires via WorkManager and speaks gently on her phone. Her son manages the schedule from Sakhie Family, and Sakhie never says *"your son created this reminder."*
+3. **Music** — Maa asks for a devotional bhajan. Sakhie resolves the music intent and surfaces `MusicPlayerCard` with large Play/Pause, Next, and Stop controls over local media.
+4. **Travel** — Maa asks for an auto to the temple. Sakhie checks destination ambiguity, displays `TravelActionCard`, enforces explicit confirmation before any booking, and reports live provider availability honestly.
+5. **Family** — Her son reviews consent-authorized conversations, reminders, and activity in **Sakhie Family**, or records a genuine voice note played as-is on her phone (never voice-cloned).
+6. **Safety** — Maa asks for help or to call her son. `EmergencyAssistCard` opens the Android dialer (`ACTION_DIAL`) for her trusted contact without ever silently placing a call.
+
+> *Product film link will be added once the final recorded video is uploaded.*
 
 ---
 
 ## What it does
 
-| On Maa's phone | For the family |
+| On Maa's phone, by voice | For the family, in Sakhie Family |
 |---|---|
-| Natural voice interaction in Kannada, Hindi, and English | Consent-gated conversation history with language & timestamps |
-| Passwordless onboarding via QR code or short connection code | One-click **Connect Mother's Phone** QR + copyable code |
-| Voice-driven local music controls (Media3 / ExoPlayer) | Family activity timeline with accurate execution statuses |
-| Travel intent discovery with explicit confirmation gate | Travel request history with honest fare-source labels |
-| Spoken reminders delivered via WorkManager + local TTS | Son-managed reminder CRUD, pause/resume/cancel & sync |
-| Emergency assistance & trusted contact shortcuts (`ACTION_DIAL`) | Trusted contacts management & safety event history |
-| Genuine voice note playback (original audio preserved) | Record, upload, replay & delivery-status tracking |
+| Talks naturally in Kannada, Hindi, and English | Views her day through an activity timeline |
+| Remembers relevant medicines, people, and routines | Reviews consent-authorized conversation history |
+| Receives spoken reminders from son-managed schedules | Creates, edits, pauses, resumes, and cancels reminders |
+| Asks for music and supported phone actions naturally | Sees relevant activity and honest action outcomes |
+| Requests travel discovery and confirms before booking | Reviews travel requests and actual fare-source status |
+| Receives safe explanations and emergency assistance | Manages trusted contacts and reviews safety events |
+| Uses a simple QR code or short connection code to pair | Generates invitations and views consent permissions |
+
+### Voice-first interaction
+Powered by **Sarvam AI** (`saaras:v4` STT → `sarvam-105b-conversations` → `bulbul:v3` TTS, with Kannada speaker `rupali` live-verified at 24 kHz). Sakhie is verified in **Kannada (`kn-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**; Sarvam's underlying platform spans 10+ Indian languages as a future expansion path.
+
+### Memory
+Stores explicit, relationship-aware family context (e.g. son's name, shared memories, communication preferences) with a persistent pending-confirmation workflow so uncertain details are confirmed by the mother before becoming long-term memory.
+
+### Reminders
+The son schedules daily, weekday, or one-time reminders in **Sakhie Family**. Android syncs occurrences via `GET /api/v1/device/reminders/sync`, fires notifications via WorkManager, and speaks them naturally without leaking who created them.
+
+### Phone actions
+Supports voice-triggered local music controls (`Media3/ExoPlayer`) and `ACTION_DIAL` trusted-contact dialing. Sakhie does not claim universal control over arbitrary third-party apps.
+
+### Travel
+Provides multilingual intent detection, destination ambiguity clarification, and a strict confirmation state machine (`TravelActionCard`). Live auto/cab fares and booking remain **blocked** pending ONDC/Beckn BAP onboarding credentials — Sakhie never fabricates prices or bookings.
+
+### Safety
+Deterministic backend detectors block payment/bill-pay requests before the LLM (logging `pending_review` only), guard emergency requests against negated phrases (*"Don't call anyone"*), and never claim a call connected merely because the dialer opened.
+
+### Family dashboard
+Ten clean routes (`Today`, `Connection`, `Record`, `Voice Notes`, `Reminders`, `Chats`, `Activity`, `Safety`, `Payments`, `Settings`) plus a public, isolated `/demo` walkthrough.
 
 ---
 
-## By the numbers — Engineering evidence
+## Product screenshots
 
-Every figure below links directly to verified repository output:
+Drop your captured snapshots into [`docs/assets/`](docs/assets/README.md) using the filenames below.
 
-| Metric | Result | Evidence |
+### The mother's Android experience
+
+`[SCREENSHOT PLACEHOLDER — ANDROID HOME SCREEN · docs/assets/android-home.png]`
+*A simple voice-first home experience designed for elderly users.*
+
+`[SCREENSHOT PLACEHOLDER — VOICE CONVERSATION · docs/assets/android-voice-turn.png]`
+*Maa speaks naturally and receives a spoken response.*
+
+`[SCREENSHOT PLACEHOLDER — MUSIC PLAYBACK · docs/assets/android-music.png]`
+*A voice request starts music controls on the phone.*
+
+`[SCREENSHOT PLACEHOLDER — MEDICINE REMINDER · docs/assets/android-reminder.png]`
+*Scheduled reminders are delivered in a clear, accessible experience.*
+
+`[SCREENSHOT PLACEHOLDER — TRAVEL EXPERIENCE · docs/assets/android-travel.png]`
+*Travel discovery with explicit confirmation before booking.*
+
+`[SCREENSHOT PLACEHOLDER — EMERGENCY ASSISTANCE · docs/assets/android-emergency.png]`
+*Trusted-contact assistance with transparent `ACTION_DIAL` behaviour.*
+
+### Sakhie Family — The son's dashboard
+
+`[SCREENSHOT PLACEHOLDER — DASHBOARD OVERVIEW · docs/assets/dashboard-overview.png]`
+*An overview of Maa's day.*
+
+`[SCREENSHOT PLACEHOLDER — CONVERSATION HISTORY · docs/assets/dashboard-conversations.png]`
+*Authorized conversation history.*
+
+`[SCREENSHOT PLACEHOLDER — REMINDERS · docs/assets/dashboard-reminders.png]`
+*Family-managed reminders and their status.*
+
+`[SCREENSHOT PLACEHOLDER — ACTIVITY AND SAFETY · docs/assets/dashboard-activity-safety.png]`
+*Activity, travel, and safety visibility.*
+
+`[SCREENSHOT PLACEHOLDER — QR PAIRING · docs/assets/dashboard-qr-pairing.png]`
+*Simple family pairing through a QR code and connection code.*
+
+### Interactive demo
+
+`[SCREENSHOT PLACEHOLDER — PUBLIC DEMO · docs/assets/demo-walkthrough.png]`
+*An isolated 6-step interactive walkthrough of Sakhie's main capabilities (`/demo`).*
+
+---
+
+## By the numbers
+
+*Measured from our automated tests, live local runs, and reproducible benchmarks — methodology documented in [docs/benchmarks.md](docs/benchmarks.md).*
+
+| Metric | Measured Result | Evidence |
 |---|---|---|
-| Backend regression suite (`pytest -q`) | **104 passed** | Stage 14 (`backend/tests/`) |
-| Live E2E Mother Simulator (PostgreSQL + Sarvam EN/HI/KN) | **17/17 passed** | [docs/stage11_agent_test_results.md](docs/stage11_agent_test_results.md) |
-| Live pairing & concurrent replay race | **16/16 passed**, `[201, 409]` | [docs/stage11b_pairing_verification.md](docs/stage11b_pairing_verification.md) |
+| Backend regression suite (`pytest -q`) | **104 passed** (Stage 14) | `backend/tests/` |
+| Dashboard test suite & build | **10 files / 18 passed**, `vite build` passed (Stage 13) | `dashboard/src/__tests__/` |
+| Android unit tests & APK build | **`BUILD SUCCESSFUL`** (also manually tested on **iQOO Z9 5G**) | `android/app/build/outputs/apk/debug/app-debug.apk` |
+| Live E2E Mother Simulator (PostgreSQL + Sarvam EN/HI/KN) | **17/17 passed** (Stage 11) | [docs/stage11_agent_test_results.md](docs/stage11_agent_test_results.md) |
+| Live pairing & concurrent replay race | **16/16 passed**, `[201, 409]` (Stage 11B) | [docs/stage11b_pairing_verification.md](docs/stage11b_pairing_verification.md) |
 | Sarvam 20-task structured tool benchmark | **19/20 (95.0%)**, 13/14 tool acc, 0 invalid JSON, **290 ms** median | [bench/SUMMARY.md](bench/SUMMARY.md) |
-| Groq live fallback (`qwen/qwen3.8-27b`, HTTP 403 simulated broken Sarvam key) | **Verified**, `latency_ms=385` | [bench/results.json](bench/results.json) |
-| Dashboard test suite & production build | **10 files / 18 passed**, `tsc --noEmit && vite build` passed | Stage 13 (`dashboard/src/__tests__/`) |
-| Android unit tests & APK build | **`BUILD SUCCESSFUL`** (also installed & tested on **iQOO Z9 5G**) | `android/app/build/outputs/apk/debug/app-debug.apk` |
+| Groq live fallback (`qwen/qwen3.8-27b`) | Broken-key HTTP 403 fallback verified (`385 ms`) | [bench/results.json](bench/results.json) |
 | Repository secret scan | **Clean** (zero `.env`, keys, or keystores tracked) | Stage 15 audit |
 
 ---
 
-## How it works — Architecture
+## How it works
 
 ```mermaid
 flowchart LR
-  Mother["Mother's Android App\nKotlin + Jetpack Compose"] -->|HTTPS / REST + JWT| API["FastAPI Backend\nOrchestrator & Safety Layer"]
-  API -->|STT / Chat / TTS| Sarvam["Sarvam AI\nsaaras:v4 · 105b · bulbul:v3"]
-  API -->|Text Fallback| Groq["Groq AI\nqwen/qwen3.8-27b"]
+  Maa["Mother's Voice\n(Android App)"] --> API["FastAPI Backend\nOrchestrator & Safety Gate"]
+  API --> STT["Sarvam Saaras v4\n(STT)"]
+  API --> Router["AI Provider Router\nMAIN: Sarvam · FALLBACK: Groq"]
+  Router --> SarvamLLM["sarvam-105b-conversations"]
+  Router --> GroqLLM["qwen/qwen3.8-27b\n(text fallback only)"]
+  API --> TTS["Sarvam Bulbul v3\n(TTS)"]
   API --> DB["PostgreSQL 16\nAlembic 0012_stage10a_safety"]
-  Son["Sakhie Family Web\nReact + TypeScript + Vite"] -->|HTTPS + JWT| API
-  API -.->|BAP Keys Required| Beckn["ONDC / Beckn Mobility"]
-  API -.->|Credentials Required| Push["FCM / APNs Push"]
+  Son["Sakhie Family\n(React + TypeScript)"] -->|HTTPS + JWT| API
+  API -.->|Pending BAP Keys| Beckn["ONDC / Beckn Mobility"]
+  API -.->|Pending Credentials| Push["FCM / APNs Push"]
 ```
 
-### Single voice interaction lifecycle
+Every request passes through authentication, family authorization, and deterministic safety checks before any action proposal or response reaches the mother or the son's dashboard. Dashed arrows indicate external providers awaiting onboarding/credentials.
+
+---
+
+## One voice interaction, step by step
+
+Example: *"Mujhe Hanuman bhajan sunna hai."*
 
 ```mermaid
 sequenceDiagram
@@ -112,100 +192,147 @@ sequenceDiagram
   participant TTS as Sarvam Bulbul v3
   participant DB as PostgreSQL
 
-  Maa->>App: Speaks in KN / HI / EN
+  Maa->>App: Speaks in Hindi / Kannada / English
   App->>API: POST /api/v1/voice/audio-turn (JWT)
   API->>STT: Transcribe audio & detect language
   STT-->>API: Transcript + language code
-  API->>API: Deterministic safety & intent checks
-  API->>LLM: Generate reply (or structured tool proposal)
-  LLM-->>API: Reply text (auto-fallback on 429/5xx/401/timeout)
-  API->>DB: Persist conversation & action records (idempotent)
-  API->>TTS: Synthesize spoken response
-  TTS-->>API: WAV audio (24 kHz)
-  API-->>App: Reply text + audio + action payload
-  App-->>Maa: Speaks reply & renders card
+  API->>API: Deterministic intent & safety checks
+  API->>LLM: Generate reply / structured tool proposal
+  LLM-->>API: Reply text (no repeat on fallback)
+  API->>DB: Persist conversation & music action
+  API->>TTS: Synthesize spoken WAV reply
+  TTS-->>API: 24 kHz WAV audio
+  API-->>App: Reply + audio + action payload
+  App-->>Maa: Speaks reply & shows MusicPlayerCard
 ```
 
----
-
-## The intelligence behind Sakhie
-
-- **Speech Recognition:** Sarvam `saaras:v4` transcribes speech and detects language across Sakhie's verified languages — **Kannada (`kn-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**. Sarvam's underlying platform supports 10+ Indian languages, providing a clean path for future language expansion.
-- **Conversation & Structured Tool Selection:** Sakhie separates its warm spoken-companion prompt from its strict JSON-only tool-selection prompt (`backend/app/providers/tool_selection.py`). Separating those two responsibilities raised Sarvam's 20-task benchmark score from **7/20 (35.0%)** to **19/20 (95.0%)** with **0 invalid JSON** and **0 safety violations**.
-- **Provider Routing & Fallback:** `MAIN_BRAIN=sarvam`, `FALLBACK=groq` (`qwen/qwen3.8-27b`, text reasoning only), `SCREEN_AGENT=sarvam`, `USE_OPENAI=no`. On timeout, rate limit, server error, or auth error, `RoutedChatProvider` fails over to Groq without repeating already-spoken prefixes or executing any action twice. Speech (STT/TTS) always remains on Sarvam.
-- **Speech Synthesis:** Sarvam `bulbul:v3` returns clear spoken audio (`rupali` live-verified for Kannada at 24,000 Hz).
+An AI reply is never treated as proof that a phone action succeeded: playback, dialer opening, and booking confirmations each report honest lifecycle states back to the backend.
 
 ---
 
-## Safety is part of the architecture
+## Memory and personalization
 
-Safety is enforced deterministically in the backend — never trusted solely to prompts:
-
-- **Explicit confirmation** before rides, calls, or memory updates.
-- **Zero automatic payments** — bill-pay/transfer requests are intercepted before the LLM and logged strictly as `pending_review`.
-- **Safe emergency dialer** — uses `ACTION_DIAL`; opening the dialer records `contact_attempted`, never falsely claiming `contact_connected`.
-- **Medicine safety** — Sakhie never prescribes medicine, identifies unknown pills, or changes dosages.
-- **Passwordless, replay-safe QR pairing** — SHA-256 hashed single-use expiring tokens; concurrent onboarding verified `[201, 409]`.
-- **Mother-controlled consent & isolation** — granular sharing flags; cross-family access verified blocked across every family endpoint.
-- **HTTP security headers & production guards** — `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, strict `AUTH_JWT_SECRET` check, and `X-User-Id` disabled when `APP_ENV=production`.
-- **Isolated `/demo` mode** — 100% client-side state with zero network calls and zero access to real family records.
+- **Relationship-aware memory** keeps confirmed family context (such as the son's name and location, shared memories, and language preferences) across separate conversation sessions.
+- **Confirmation before saving:** uncertain extracted details enter a persistent pending-confirmation table (`pending_memories`) and are only promoted after explicit confirmation.
+- **Privacy & consent:** memory is scoped strictly per user and protected by mother-controlled consent flags across every family dashboard endpoint.
 
 ---
 
-## Sakhie Family — The son's dashboard
+## AI orchestration and the safety gate
 
-The React + TypeScript dashboard gives authorized family members calm, consent-respecting visibility across ten routes:
+### AI orchestration
+- **Primary:** `MAIN_BRAIN=sarvam` (`sarvam-105b-conversations`), `SCREEN_AGENT=sarvam`.
+- **Fallback:** `FALLBACK=groq` (`qwen/qwen3.8-27b`, text reasoning only; speech STT/TTS always stays on Sarvam).
+- **Dedicated tool selection:** `backend/app/providers/tool_selection.py` separates strict JSON tool proposals from the warm spoken-companion prompt — raising Sarvam 20-task accuracy from **7/20 (35.0%)** to **19/20 (95.0%)** with **0 invalid JSON**.
 
-- **Today** — connection health, voice-note overview, quick actions.
-- **Connection** — QR invitation generator, copyable manual connection code, consent readout.
-- **Record / Voice Notes** — record genuine audio messages and track `sent → delivered → played`.
-- **Reminders** — create, edit, pause/resume/cancel reminders and track delivery status.
-- **Chats** — chronological consent-authorized conversation transcripts.
-- **Activity** — timeline plus **Travel Requests** with honest fare-source labels.
-- **Safety** — trusted contacts CRUD and help-request audit log.
-- **Payments** — strict non-executing `pending_review` tracker.
-- **Settings** — memory preferences and environment config.
-- **Demo (`/demo`)** — standalone, resettable 6-step interactive walkthrough linking Mother's phone and Son's dashboard with zero real side effects.
+### Safety gate
+Safety rules are enforced in deterministic backend code and automated tests — never solely in prompts:
+
+- **Medicine safety:** never prescribes medicine, identifies unknown pills, or modifies dosages.
+- **Travel safety:** explicit confirmation required; expired quotes or >10% fare increases force re-confirmation; zero blind booking retries.
+- **Payments:** bill-pay and transfer commands are intercepted before the LLM and recorded strictly as `pending_review`.
+- **Emergency assistance:** uses `ACTION_DIAL`; `dialer_opened` transitions to `contact_attempted`, never falsely claiming `contact_connected`.
 
 ---
 
-## Run Sakhie locally
+## Architecture poster
+
+- System & AWS topology: [docs/aws_architecture.md](docs/aws_architecture.md)
+- Full technical architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
+- Voice request pipeline: [PIPELINE.md](PIPELINE.md)
+- Memory architecture: [MEMORY.md](MEMORY.md)
+- Production readiness & hardening: [docs/stage14_production_readiness.md](docs/stage14_production_readiness.md)
+
+---
+
+## Run it yourself
 
 ```bash
-# 1. Clone and configure environment
 git clone https://github.com/harshithGowda735/Sakhie.git
 cd Sakhie
-cp .env.example .env   # Add SARVAM_API_KEY (and optional GROQ_API_KEY / GROQ_MODEL)
 
-# 2. Start PostgreSQL 16 + FastAPI backend
+cp .env.example .env   # Add SARVAM_API_KEY (optional: GROQ_API_KEY, GROQ_MODEL)
+
 docker compose up -d --build
 docker compose exec -T backend alembic upgrade head
-curl http://localhost:8000/health
-
-# 3. Start Sakhie Family web dashboard (includes public /demo)
-cd dashboard
-npm ci
-npm run dev            # http://localhost:5173  (interactive demo: /demo)
 ```
 
-- **Local backend:** `http://localhost:8000`
-- **API docs:** `http://localhost:8000/docs`
-- **Health check:** `http://localhost:8000/health`
-- **Mock mode:** Set `SAKHIE_MOCK_MODE=true` in `.env` to run without API keys (returns deterministic placeholder speech/responses; clearly labelled `is_mock: true`).
+Start the dashboard in a second terminal:
+
+```bash
+cd dashboard
+npm ci
+npm run dev
+```
+
+| Open | What it provides |
+|---|---|
+| `http://localhost:5173` | Sakhie Family web application |
+| `http://localhost:5173/demo` | Isolated 6-step interactive product demo |
+| `http://localhost:8000` | FastAPI backend service |
+| `http://localhost:8000/health` | Health check (`mock_mode`, `database`) |
+| `http://localhost:8000/docs` | OpenAPI / Swagger documentation |
+
+Set `SAKHIE_MOCK_MODE=true` in `.env` to run locally without external API keys (returns clearly labelled mock placeholder responses).
 
 ---
 
-## Production deployment (AWS)
+## Configure the integrations
 
-Sakhie ships with a complete, cost-conscious AWS production blueprint, deployment guide, rollback steps, and GitHub Actions CI workflow:
+| Integration | Purpose | Key Environment Variables | Status |
+|---|---|---|---|
+| **Sarvam AI** | STT (`saaras:v4`), chat (`sarvam-105b-conversations`), TTS (`bulbul:v3`) | `SARVAM_API_KEY`, `SARVAM_TTS_SPEAKER_KN` | **Live & Verified** |
+| **Groq** | Text-reasoning fallback (`qwen/qwen3.8-27b`) | `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_BASE_URL` | **Live & Verified** |
+| **PostgreSQL** | Persistent users, sessions, memories, reminders, events | `DATABASE_URL`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | **Live & Verified** |
+| **ONDC / Beckn Mobility** | Authorized auto/cab fare discovery & booking | `MOBILITY_BECKN_BAP_URI`, `MOBILITY_BECKN_API_KEY`, `MOBILITY_BECKN_SUBSCRIBER_ID` | **Pending BAP onboarding** |
+| **FCM / APNs** | Real-time emergency push notifications | Not yet configured | **Pending credentials** (`pending_no_push_provider`) |
 
-- [docs/aws_architecture.md](docs/aws_architecture.md) — ECS Fargate + ECR + RDS PostgreSQL 16 + ALB/ACM + S3/CloudFront + Secrets Manager + CloudWatch
-- [docs/aws_deployment.md](docs/aws_deployment.md) — reproducible build, migrate, deploy, verify, and rollback commands
-- [docs/environment-variables.md](docs/environment-variables.md) — complete environment reference (names & descriptions only)
-- [docs/release_checklist.md](docs/release_checklist.md) — Stage 15 release checklist
-- [.github/workflows/ci.yml](.github/workflows/ci.yml) — automated backend pytest & dashboard build CI
+Full reference: [docs/environment-variables.md](docs/environment-variables.md).
 
-> **Deployment status:** AWS provisioning commands are ready to execute, and live AWS deployment has not yet been run from this workstation because the AWS CLI is not installed and no AWS credentials are configured.
+---
+
+## Put it on a real Android phone
+
+- **Prerequisites:** Android Studio / Android SDK (`compileSdk 35`, `minSdk 24` — Android 7.0+).
+- **Build & test:**
+  ```bash
+  cd android
+  ./gradlew testDebugUnitTest assembleDebug -PSAKHIE_API_BASE_URL=http://<YOUR_LAN_IP>:8000
+  ```
+- **Output:** `android/app/build/outputs/apk/debug/app-debug.apk` (`com.sakhie.mother`, `versionName = 0.5.0`).
+- **Onboarding:** Open **Sakhie** → tap **Scan QR Code** (or **Enter Connection Code**) from **Sakhie Family → Connection** — no email or password needed for Maa.
+- **Device note:** Installed and manually tested on an **iQOO Z9 5G**.
+
+---
+
+## Repository map
+
+```text
+Sakhie/
+├── android/                 # Mother's Kotlin + Jetpack Compose app (com.sakhie.mother)
+├── backend/                 # FastAPI backend, Sarvam/Groq providers, Alembic, pytest
+│   ├── alembic/versions/    # Migrations 0001 → 0012_stage10a_safety
+│   ├── app/providers/       # sarvam_*, groq_chat, chat_router, tool_selection
+│   └── tests/               # 104 automated pytest tests
+├── dashboard/               # Sakhie Family React + TypeScript web app & /demo
+├── bench/                   # Reproducible 20-task Sarvam vs Groq benchmark
+├── tests/e2e/               # Live HTTP mother/son simulators (no ADB required)
+├── docs/                    # Architecture, AWS guides, verification reports, assets/
+└── .github/workflows/ci.yml # Automated backend pytest & dashboard build CI
+```
+
+---
+
+## How it was built
+
+Sakhie grew incrementally on `main` across clear engineering milestones:
+
+1. **Backend & Sarvam voice foundation** — FastAPI, PostgreSQL, SQLAlchemy, live `saaras:v4` + `sarvam-105b-conversations` + `bulbul:v3` round-trip.
+2. **Relationship-aware memory & genuine voice notes** — persistent pending-confirmation workflow and original son-to-mother audio storage.
+3. **Android app & Sakhie Family dashboard** — Kotlin + Compose mother app paired with React + TypeScript caregiver web app.
+4. **Security, QR pairing & consent** — JWT rotation, passwordless single-use QR/code onboarding (`[201, 409]` concurrent race verified), and granular mother-owned consent.
+5. **Music, travel, reminders & emergency assistance** — Media3 local music controls, safe ONDC/Beckn mobility adapter, son-managed reminders with natural speech validation, and `ACTION_DIAL` trusted-contact assistance.
+6. **Provider routing, `/demo` & production hardening** — Groq text fallback, separated JSON tool-selection prompt, isolated 6-step `/demo`, HTTP security headers, AWS deployment guide, and GitHub Actions CI.
 
 ---
 
@@ -215,61 +342,31 @@ Sakhie ships with a complete, cost-conscious AWS production blueprint, deploymen
 |---|---|
 | **Android** | Kotlin, Jetpack Compose, Material 3, OkHttp, Media3/ExoPlayer, WorkManager, ZXing |
 | **Backend** | Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, httpx |
-| **AI & Voice** | Sarvam AI (`saaras:v4`, `sarvam-105b-conversations`, `bulbul:v3`), Groq (`qwen/qwen3.8-27b` fallback) |
 | **Database** | PostgreSQL 16 (Docker Compose locally; Amazon RDS PostgreSQL for AWS) |
-| **Web Dashboard** | React 18, TypeScript, Vite, Lucide icons, Framer Motion, QRCode |
-| **Infrastructure** | Docker, Docker Compose, GitHub Actions, AWS architecture blueprint |
+| **AI & Voice** | Sarvam AI (`saaras:v4`, `sarvam-105b-conversations`, `bulbul:v3`), Groq (`qwen/qwen3.8-27b` fallback) |
+| **Dashboard** | React 18, TypeScript, Vite, Lucide icons, Framer Motion, QRCode |
+| **Infrastructure** | Docker, Docker Compose, GitHub Actions, AWS architecture blueprint ([docs/aws_deployment.md](docs/aws_deployment.md)) |
 | **Testing** | Pytest, Vitest, Testing Library, Gradle JUnit, live HTTP E2E simulators |
 
 ---
 
-## Project structure
-
-```text
-Sakhie/
-├── android/                 # Mother's Kotlin + Jetpack Compose app
-├── backend/                 # FastAPI orchestrator, Sarvam/Groq providers, Alembic, pytest
-├── dashboard/               # Sakhie Family React + TypeScript dashboard & /demo
-├── bench/                   # Reproducible 20-task Sarvam vs Groq benchmark
-├── tests/e2e/               # Live HTTP mother/son simulators (no ADB required)
-├── docs/                    # Architecture, AWS guides, verification reports, status
-└── .github/workflows/ci.yml # Automated CI for backend and dashboard
-```
-
----
-
-## Development, testing & contribution
-
-```bash
-# Backend
-cd backend && pytest -q
-
-# Dashboard
-cd dashboard && npm test -- --run && npm run build
-
-# Android
-cd android && ./gradlew testDebugUnitTest assembleDebug
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines. No `LICENSE` file is currently present in the repository; a license decision is pending.
-
----
-
-## Current status
+## Final status and limitations
 
 | Component | Status |
 |---|---|
-| Sarvam AI (`saaras:v4`, `105b`, `bulbul:v3`) | **Live & Verified** |
-| Groq fallback (`qwen/qwen3.8-27b`) | **Live & Verified** |
-| PostgreSQL 16 & Alembic (`0012_stage10a_safety`) | **Live & Verified** |
-| Mother's Android app (`com.sakhie.mother`) | **Built, Unit-Tested & Tested on iQOO Z9 5G** (`testDebugUnitTest assembleDebug`) |
-| Sakhie Family dashboard & `/demo` | **Built & Tested** (10 files / 18 passed) |
-| AWS live deployment | **Blueprint ready** (awaiting AWS CLI & credentials) |
-| ONDC / Beckn mobility | **Adapter ready** (awaiting BAP onboarding & keys) |
-| FCM / APNs push notifications | **Not configured** (`pending_no_push_provider`) |
+| **Sarvam AI** (`saaras:v4`, `105b`, `bulbul:v3`) | **Live & Verified** |
+| **Groq fallback** (`qwen/qwen3.8-27b`) | **Live & Verified** (free-tier burst hits HTTP 429) |
+| **PostgreSQL 16 & Alembic** (`0012_stage10a_safety`) | **Live & Verified** |
+| **Mother's Android app** (`com.sakhie.mother`) | **Built, Unit-Tested & Tested on iQOO Z9 5G** |
+| **Sakhie Family dashboard & `/demo`** | **Built & Tested** (10 files / 18 passed) |
+| **AWS deployment** | **Blueprint & guide ready** (live provisioning pending AWS CLI/credentials) |
+| **ONDC / Beckn mobility** | **Adapter ready** (awaiting BAP onboarding & keys) |
+| **FCM / APNs push notifications** | **Not configured** (`pending_no_push_provider`) |
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines. No `LICENSE` file is currently present in the repository — a license decision is pending.
 
 ---
 
 **A little more independence for Maa. A little more peace of mind for the family.**
 
-*Sakhie brings technology closer to the people who deserve to use it effortlessly.*
+Technology should not make families feel farther apart. It should help them stay connected.
