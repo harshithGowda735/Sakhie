@@ -117,6 +117,11 @@ Captured directly from the **Sakhie Family** web dashboard and the real **iQOO Z
 </p>
 <p align="center"><em>Son-managed daily reminders — Sakhie speaks them naturally without mentioning who set them up.</em></p>
 
+<p align="center">
+  <img src="docs/assets/dashboard-qr-pairing.png" alt="Connect Mother's Phone QR Pairing" width="320" />
+</p>
+<p align="center"><em>Single-use QR code &amp; manual connection code — no email or password required for Maa.</em></p>
+
 ### The mother's Android experience (iQOO Z9 5G)
 
 | Language Selection | QR Pairing (Kannada) | QR Pairing (Hindi) |
