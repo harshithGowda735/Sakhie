@@ -53,7 +53,7 @@ Six real moments inside the Sakhie experience:
 
 <p align="center">
   <a href="https://youtu.be/FIICPBF7RFY">
-    <img src="https://img.youtube.com/vi/FIICPBF7RFY/maxresdefault.jpg" alt="Watch the Sakhie product film" width="520" />
+    <img src="https://img.youtube.com/vi/FIICPBF7RFY/maxresdefault.jpg" alt="Watch the Sakhie product film" width="400" />
   </a>
 </p>
 
@@ -103,22 +103,22 @@ Captured directly from the **Sakhie Family** web dashboard and the real **iQOO Z
 ### Sakhie Family — Landing page & son's dashboard
 
 <p align="center">
-  <img src="docs/assets/web-landing-hero.png" alt="Sakhie Landing Page Hero" width="640" />
+  <img src="docs/assets/web-landing-hero.png" alt="Sakhie Landing Page Hero" width="480" />
 </p>
 <p align="center"><em>Dark landing hero with the interactive <code>PhonePreview</code> cycling through Idle, Listening, Speaking, Reminder, and Story offer states.</em></p>
 
 <p align="center">
-  <img src="docs/assets/web-safety-boundaries.png" alt="Sakhie Safety Boundaries" width="640" />
+  <img src="docs/assets/web-safety-boundaries.png" alt="Sakhie Safety Boundaries" width="480" />
 </p>
 <p align="center"><em>Safety boundaries surfaced directly on the public landing page: transparent AI, no voice payments, instant consent revocation, no medical advice.</em></p>
 
 <p align="center">
-  <img src="docs/assets/dashboard-reminders.png" alt="Sakhie Family Reminders" width="640" />
+  <img src="docs/assets/dashboard-reminders.png" alt="Sakhie Family Reminders" width="480" />
 </p>
 <p align="center"><em>Son-managed daily reminders — Sakhie speaks them naturally without mentioning who set them up.</em></p>
 
 <p align="center">
-  <img src="docs/assets/dashboard-qr-pairing.png" alt="Connect Mother's Phone QR Pairing" width="320" />
+  <img src="docs/assets/dashboard-qr-pairing.png" alt="Connect Mother's Phone QR Pairing" width="220" />
 </p>
 <p align="center"><em>Single-use QR code &amp; manual connection code — no email or password required for Maa.</em></p>
 
@@ -126,12 +126,12 @@ Captured directly from the **Sakhie Family** web dashboard and the real **iQOO Z
 
 | Language Selection | QR Pairing (Kannada) | QR Pairing (Hindi) |
 |:---:|:---:|:---:|
-| <img src="docs/assets/android-language.jpg" alt="Language Selection" width="190" /> | <img src="docs/assets/android-pairing-kn.jpg" alt="QR Pairing Kannada" width="190" /> | <img src="docs/assets/android-pairing-hi.jpg" alt="QR Pairing Hindi" width="190" /> |
+| <img src="docs/assets/android-language.jpg" alt="Language Selection" width="150" /> | <img src="docs/assets/android-pairing-kn.jpg" alt="QR Pairing Kannada" width="150" /> | <img src="docs/assets/android-pairing-hi.jpg" alt="QR Pairing Hindi" width="150" /> |
 | *Large Kannada, Hindi, and English buttons.* | *Passwordless QR & connection-code onboarding.* | *Same simple flow in Hindi.* |
 
 | Son's Voice Note (Kannada) | Devotional Music Playback |
 |:---:|:---:|
-| <img src="docs/assets/android-voice-note-kn.jpg" alt="Voice Note Kannada" width="190" /> | <img src="docs/assets/android-music.jpg" alt="Music Playback" width="190" /> |
+| <img src="docs/assets/android-voice-note-kn.jpg" alt="Voice Note Kannada" width="150" /> | <img src="docs/assets/android-music.jpg" alt="Music Playback" width="150" /> |
 | *Genuine 4s voice note played as-is (status: Played).* | *Krishna bhajan playing on the phone after a voice request.* |
 
 ---
