@@ -51,7 +51,11 @@ Six real moments inside the Sakhie experience:
 
 ### Watch the product film
 
-[![Watch the Sakhie product film](https://img.youtube.com/vi/FIICPBF7RFY/maxresdefault.jpg)](https://youtu.be/FIICPBF7RFY)
+<p align="center">
+  <a href="https://youtu.be/FIICPBF7RFY">
+    <img src="https://img.youtube.com/vi/FIICPBF7RFY/maxresdefault.jpg" alt="Watch the Sakhie product film" width="520" />
+  </a>
+</p>
 
 **▶ [Watch Sakhie on YouTube](https://youtu.be/FIICPBF7RFY)**
 
@@ -98,25 +102,31 @@ Captured directly from the **Sakhie Family** web dashboard and the real **iQOO Z
 
 ### Sakhie Family — Landing page & son's dashboard
 
-![Sakhie Landing Page Hero](docs/assets/web-landing-hero.png)
-*Dark landing hero with the interactive `PhonePreview` cycling through Idle, Listening, Speaking, Reminder, and Story offer states.*
+<p align="center">
+  <img src="docs/assets/web-landing-hero.png" alt="Sakhie Landing Page Hero" width="640" />
+</p>
+<p align="center"><em>Dark landing hero with the interactive <code>PhonePreview</code> cycling through Idle, Listening, Speaking, Reminder, and Story offer states.</em></p>
 
-![Sakhie Safety Boundaries](docs/assets/web-safety-boundaries.png)
-*Safety boundaries surfaced directly on the public landing page: transparent AI, no voice payments, instant consent revocation, no medical advice.*
+<p align="center">
+  <img src="docs/assets/web-safety-boundaries.png" alt="Sakhie Safety Boundaries" width="640" />
+</p>
+<p align="center"><em>Safety boundaries surfaced directly on the public landing page: transparent AI, no voice payments, instant consent revocation, no medical advice.</em></p>
 
-![Sakhie Family Reminders](docs/assets/dashboard-reminders.png)
-*Son-managed daily reminders — Sakhie speaks them naturally without mentioning who set them up.*
+<p align="center">
+  <img src="docs/assets/dashboard-reminders.png" alt="Sakhie Family Reminders" width="640" />
+</p>
+<p align="center"><em>Son-managed daily reminders — Sakhie speaks them naturally without mentioning who set them up.</em></p>
 
 ### The mother's Android experience (iQOO Z9 5G)
 
 | Language Selection | QR Pairing (Kannada) | QR Pairing (Hindi) |
 |:---:|:---:|:---:|
-| ![Language Selection](docs/assets/android-language.jpg) | ![QR Pairing Kannada](docs/assets/android-pairing-kn.jpg) | ![QR Pairing Hindi](docs/assets/android-pairing-hi.jpg) |
+| <img src="docs/assets/android-language.jpg" alt="Language Selection" width="190" /> | <img src="docs/assets/android-pairing-kn.jpg" alt="QR Pairing Kannada" width="190" /> | <img src="docs/assets/android-pairing-hi.jpg" alt="QR Pairing Hindi" width="190" /> |
 | *Large Kannada, Hindi, and English buttons.* | *Passwordless QR & connection-code onboarding.* | *Same simple flow in Hindi.* |
 
 | Son's Voice Note (Kannada) | Devotional Music Playback |
 |:---:|:---:|
-| ![Voice Note Kannada](docs/assets/android-voice-note-kn.jpg) | ![Music Playback](docs/assets/android-music.jpg) |
+| <img src="docs/assets/android-voice-note-kn.jpg" alt="Voice Note Kannada" width="190" /> | <img src="docs/assets/android-music.jpg" alt="Music Playback" width="190" /> |
 | *Genuine 4s voice note played as-is (status: Played).* | *Krishna bhajan playing on the phone after a voice request.* |
 
 ---
